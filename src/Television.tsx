@@ -1,0 +1,523 @@
+import { useEffect, useState, useRef, useLayoutEffect } from "react";
+import { SlidersHorizontal, X, Trophy, Medal, Gift, Gavel } from "lucide-react";
+import { Board, Final, Parts, Special } from "./Game";
+import { Standings } from "./Audience";
+import { useGame } from "./store";
+import type { View, Part } from "./model";
+import "./television.css";
+export function clock(n: number) {
+  return Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+}
+function Content({ items, base, s }: { items: Part[]; base: number; s: View }) {
+  const m = s.playback;
+  return (
+    <div
+      className="broadcastParts"
+      data-density={
+        items.some((v) => v.url)
+          ? "media"
+          : items.reduce((n, v) => n + (v.s?.length || 0), 0) > 140
+            ? "long"
+            : "short"
+      }
+    >
+      {items.map((v, i) => {
+        const selected = base + i === m?.index;
+        return (
+          <div
+            key={i}
+            data-slot={base + i}
+            className={
+              v.type === "image"
+                ? "stillImage"
+                : v.url
+                  ? selected
+                    ? "liveFile"
+                    : "standby"
+                  : "copy"
+            }
+          >
+            <Parts
+              items={[v]}
+              point={
+                base === 0 &&
+                s.stage === "answer" &&
+                i === items.findIndex((v) => v.type === "image")
+                  ? s.question?.point
+                  : undefined
+              }
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+function resize(node: HTMLElement) {
+  node.style.zoom = "1";
+  for (let i = 0; i < 4; i++) {
+    const ratio = Math.min(
+      node.clientHeight / Math.max(1, node.scrollHeight),
+      node.clientWidth / Math.max(1, node.scrollWidth),
+    );
+    if (ratio >= 1) break;
+    const next = Math.max(0.36, Number(node.style.zoom) * ratio * 0.985);
+    if (next === Number(node.style.zoom)) break;
+    node.style.zoom = String(next);
+  }
+}
+function ScreenOptions({
+  margin,
+  setMargin,
+  focus,
+  setFocus,
+}: {
+  margin: number;
+  setMargin: (x: number) => void;
+  focus: boolean;
+  setFocus: (x: boolean) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        className="screenCog"
+        aria-label="Настроить табло"
+        title="Настроить табло"
+        onClick={() => ref.current?.showModal()}
+      >
+        <SlidersHorizontal />
+      </button>
+      <dialog className="options screenOptions" ref={ref}>
+        <div className="row">
+          <h3>Отображение табло</h3>
+          <button aria-label="Закрыть" onClick={() => ref.current?.close()}>
+            <X />
+          </button>
+        </div>
+        <label>
+          Отступы от краёв · {margin}%
+          <input
+            type="range"
+            min="0"
+            max="9"
+            step="1"
+            value={margin}
+            onChange={(e) => {
+              setMargin(+e.target.value);
+              localStorage.screenMargin = e.target.value;
+            }}
+          />
+        </label>
+        <button
+          aria-pressed={focus}
+          onClick={() => {
+            localStorage.screenFocus = focus ? "0" : "1";
+            setFocus(!focus);
+          }}
+        >
+          Скрывать счёт во время вопроса · {focus ? "да" : "нет"}
+        </button>
+        <small>Только для этого экрана</small>
+      </dialog>
+    </>
+  );
+}
+export function Television({ s }: { s: View }) {
+  const [margin, setMargin] = useState(
+      Math.max(0, Math.min(9, Number(localStorage.screenMargin ?? 2) || 0)),
+    ),
+    [focus, setFocus] = useState(localStorage.screenFocus === "1");
+  const { offset, presence } = useGame(),
+    [, tick] = useState(0),
+    [intro, setIntro] = useState(false),
+    last = useRef(s.roundIndex);
+  const cells = useRef(new Map<string, string>());
+  const [origin, setOrigin] = useState("center");
+  const [buffering, setBuffering] = useState(false);
+  useEffect(() => {
+    const skip = () => setIntro(false);
+    window.addEventListener("skipIntro", skip);
+    return () => window.removeEventListener("skipIntro", skip);
+  }, []);
+  useLayoutEffect(() => {
+    if (s.stage === "board") {
+      const board = document.querySelector(".broadcast .board");
+      if (!board) return;
+      const box = board.getBoundingClientRect();
+      cells.current.clear();
+      board.querySelectorAll("button[aria-label]").forEach((b) => {
+        const r = b.getBoundingClientRect();
+        cells.current.set(
+          b.getAttribute("aria-label")!,
+          ((r.left + r.width / 2 - box.left) / box.width) * 100 +
+            "% " +
+            ((r.top + r.height / 2 - box.top) / box.height) * 100 +
+            "%",
+        );
+      });
+    } else if (s.question)
+      setOrigin(
+        cells.current.get(s.question.theme + " · " + s.cost) ?? "center",
+      );
+  }, [s.stage, s.roundIndex, s.pending]);
+  useEffect(() => {
+    setBuffering(false);
+    const el = document.querySelector<HTMLMediaElement>(
+      ".broadcast .liveFile :is(audio,video)",
+    );
+    if (!el || !s.playback?.playing) return;
+    const c = new AbortController();
+    const update = () =>
+      setBuffering(el.readyState < 3 && !el.ended && !el.error);
+    for (const ev of [
+      "waiting",
+      "playing",
+      "canplay",
+      "error",
+      "ended",
+      "loadeddata",
+    ])
+      el.addEventListener(ev, update, { signal: c.signal });
+    update();
+    return () => c.abort();
+  }, [s.questionId, s.playback?.index, s.playback?.playing, s.stage]);
+  const now = s.paused || Date.now() + offset,
+    q = s.question,
+    m = s.playback,
+    answer = s.stage === "answer",
+    play = s.stage === "play",
+    active = q && m ? [...q.front, ...q.back][m.index] : null;
+  const showFront =
+    !answer ||
+    q?.point ||
+    m?.both ||
+    !!(m && m.index >= 0 && q && m.index < q.front.length);
+  const showBack = answer && (!showFront || m?.both || q?.point);
+  const end = s.turn !== null ? s.deadline : s.until,
+    left = end ? Math.max(0, end - now) : 0,
+    sec = Math.ceil(left / 1000);
+  const pos = m
+    ? Math.min(
+        m.length || Infinity,
+        m.position + (m.playing ? Math.max(0, now - m.at) / 1000 : 0),
+      )
+    : 0;
+  useEffect(() => {
+    const t = setInterval(() => tick((x) => x + 1), 120);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (s.stage !== "board") {
+      setIntro(false);
+      return;
+    }
+    if (last.current !== s.roundIndex || !s.board?.some((v) => v.used)) {
+      last.current = s.roundIndex;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      setIntro(true);
+      const t = setTimeout(() => setIntro(false), 3200);
+      return () => clearTimeout(t);
+    }
+  }, [s.stage, s.roundIndex]);
+  const scores =
+    !(focus && play) &&
+    (active?.type !== "video" || s.rules?.videoScores !== false);
+  useEffect(() => {
+    const body = document.querySelector<HTMLElement>(".broadcastBody");
+    if (!body) return;
+    const fit = () => resize(body);
+    const t = setTimeout(fit, 180);
+    const observer = new ResizeObserver(fit);
+    observer.observe(body.parentElement!);
+    const bar = body.parentElement?.querySelector(".airScores");
+    if (bar) observer.observe(bar);
+    window.addEventListener("resize", fit);
+    body.addEventListener("load", fit, true);
+    return () => {
+      observer.disconnect();
+      clearTimeout(t);
+      window.removeEventListener("resize", fit);
+      body.removeEventListener("load", fit, true);
+    };
+  }, [
+    s.stage,
+    s.questionId,
+    m?.index,
+    m?.both,
+    s.players.length,
+    s.final ? s.players.filter((p) => p.result).length : 0,
+    s.rules?.revealTogether,
+    s.turn,
+    s.roundIndex,
+    margin,
+    scores,
+    !!end && now >= s.readyAt,
+  ]);
+  const signal =
+    s.turn !== null
+      ? "Отвечает " + s.players[s.turn].name
+      : s.waiting
+        ? "Ждём сигнала ведущего"
+        : now < s.readyAt
+          ? "До сигнала · " + Math.ceil((s.readyAt - now) / 1000)
+          : s.final
+            ? "Запишите ответ"
+            : left
+              ? "Можно отвечать!"
+              : "Время вышло";
+  const winner = s.players.find((v) => v.verdict);
+  const high = Math.max(...s.players.map((v) => v.score));
+  const event = s.feed?.[0];
+  const [selection, select] = useState(""),
+    previous = useRef(s.stage);
+  useEffect(() => {
+    const from = previous.current;
+    previous.current = s.stage;
+    if (
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      from === "board" &&
+      q &&
+      s.rules?.effects !== false
+    ) {
+      select(q.theme + " · " + (s.final ? "Финал" : s.cost));
+      const t = setTimeout(() => select(""), 650);
+      return () => clearTimeout(t);
+    }
+    select("");
+  }, [s.stage]);
+
+  return (
+    <section
+      style={
+        {
+          "--overscan": margin + "%",
+          "--padHeight": margin + "dvh",
+          "--padWidth": margin + "vw",
+        } as React.CSSProperties
+      }
+      className={
+        "broadcast " +
+        (s.rules?.effects === false ? "still " : "") +
+        (s.final ? "lastRound " : "") +
+        (s.stage === "board" ? "gridRound" : "")
+      }
+    >
+      <ScreenOptions
+        margin={margin}
+        setMargin={setMargin}
+        focus={focus}
+        setFocus={setFocus}
+      />
+      <div className="airTop">
+        <strong>{s.round}</strong>
+        {q && (
+          <b>
+            {q.theme} {s.final ? "" : " · " + s.cost}
+          </b>
+        )}
+        <span>
+          {answer
+            ? showBack
+              ? "Правильный ответ"
+              : "Повтор вопроса"
+            : s.stage === "board"
+              ? "Выбор вопроса"
+              : s.stage === "end"
+                ? "Итоги"
+                : q?.kind || "Вопрос"}
+        </span>
+      </div>
+      <div className="broadcastBody">
+        {s.stage === "end" ? (
+          <Standings s={s} end />
+        ) : s.stage === "board" ? (
+          <Board s={s} />
+        ) : (
+          q && (
+            <>
+              {play && !!end && !s.waiting && now >= s.readyAt && (
+                <div className={"airTime " + (sec <= 5 ? "urgent" : "")}>
+                  <div>
+                    <i
+                      style={{
+                        width:
+                          Math.min(100, (left * 100) / (s.duration || 1)) + "%",
+                      }}
+                    />
+                  </div>
+                  {sec} с
+                </div>
+              )}
+              <div
+                className={
+                  "stage airStage " +
+                  (answer ? "solution " : "") +
+                  (m?.both ? "compare" : "")
+                }
+                style={{ transformOrigin: origin }}
+                key={s.stage + "-" + s.roundIndex}
+              >
+                {showBack && (
+                  <strong className="answerHeading">
+                    {winner && !s.final
+                      ? winner.name +
+                        " · " +
+                        ((winner.delta || 0) > 0 ? "+" : "") +
+                        winner.delta
+                      : "Правильный ответ"}
+                  </strong>
+                )}
+                {showFront && (
+                  <div id="front">
+                    <Content items={q.front} base={0} s={s} />
+                  </div>
+                )}
+                {showBack && (
+                  <Content items={q.back} base={q.front.length} s={s} />
+                )}
+                {answer && q.point && (
+                  <small>Правильное место отмечено на картинке</small>
+                )}
+                {s.stage === "special" && (
+                  <div className="specialCard">
+                    {q.kind === "Секрет" ? <Gift /> : <Gavel />}
+                    <b>{q.kind === "Секрет" ? "Кот в мешке" : "Аукцион"}</b>
+                    <Special s={s} />
+                  </div>
+                )}
+                {s.stage === "bets" && (
+                  <div className="specialCard">
+                    <Trophy />
+                    <b>Финал</b>
+                    <h3>Сделайте тайные ставки</h3>
+                  </div>
+                )}
+                {active?.url && active.type !== "image" && (
+                  <div className="airTrack">
+                    {active.type !== "video" && (
+                      <canvas className="wave" width="840" height="112" />
+                    )}
+                    <div>
+                      {buffering && !s.paused
+                        ? "Загрузка…"
+                        : s.paused || !m?.playing
+                          ? m?.length && pos >= m.length
+                            ? "Завершено"
+                            : "Пауза"
+                          : s.quiet
+                            ? "Без звука"
+                            : "Воспроизведение"}
+                      　{clock(pos)} / {m?.length ? clock(m.length) : "–:––"}
+                    </div>
+                    <progress value={pos} max={m?.length || Math.max(pos, 1)} />
+                  </div>
+                )}
+              </div>
+              {s.final && <Final s={s} now={now} />}
+              {play && (
+                <div
+                  className={
+                    "airSignal " +
+                    (s.turn !== null
+                      ? "speaker"
+                      : signal === "Можно отвечать!"
+                        ? "go"
+                        : "")
+                  }
+                >
+                  {signal}
+                </div>
+              )}
+            </>
+          )
+        )}
+      </div>
+      {scores && s.stage !== "end" && (
+        <div
+          className="airScores"
+          style={{
+            gridTemplateColumns:
+              "repeat(" + Math.min(8, s.players.length) + ",1fr)",
+          }}
+        >
+          {s.players.map((v, i) => (
+            <div
+              key={v.name}
+              className={
+                s.turn === i || (s.stage === "board" && s.chooser === i)
+                  ? "lit"
+                  : v.delta != null
+                    ? v.delta < 0
+                      ? "lost"
+                      : "won"
+                    : ""
+              }
+              style={{ borderLeftColor: "hsl(" + i * 137.5 + " 80% 68%)" }}
+            >
+              <span>
+                {high > 0 && v.score === high ? "★ " : ""}
+                {v.buzzOrder && (
+                  <em className="buzzOrder" title="Порядок принятых нажатий">
+                    {v.buzzOrder}
+                  </em>
+                )}
+                {v.name}
+              </span>
+              <b key={v.score}>{v.score}</b>
+              <small>
+                {presence?.connected[i] === false
+                  ? "Нет связи"
+                  : play && (v.lock || 0) > now
+                    ? "Фальстарт " + Math.ceil((v.lock! - now) / 1000) + " с"
+                    : v.delta != null
+                      ? (v.delta > 0 ? "+" : "") + v.delta
+                      : s.final
+                        ? v.written
+                          ? "Ответ принят"
+                          : v.ready
+                            ? "Ставка принята"
+                            : ""
+                        : v.miss
+                          ? "Ошибка"
+                          : ""}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
+      {selection && <div className="selection">{selection}</div>}
+      {intro && s.stage === "board" && s.rules?.effects !== false && (
+        <div className="roundCard introCard">
+          <div>
+            {s.board?.[0]?.final ? <Trophy /> : <Medal />}
+            <small>
+              {s.board?.[0]?.final ? "Финал" : "Раунд " + (s.roundIndex + 1)}
+            </small>
+            <strong>{s.roundIndex === 0 ? s.name : s.round}</strong>
+            {s.roundIndex === 0 && <b>{s.round}</b>}
+            <div className="themeRoll">
+              {[...new Set(s.board?.map((v) => v.theme))].map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+            </div>
+            {s.board?.[0]?.final && (
+              <p>
+                {s.players
+                  .filter((v) => v.score > 0)
+                  .map((v) => v.name)
+                  .join(" · ")}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {play && event && now - event.at < 1100 && /ошибка/.test(event.text) && (
+        <div className="notice">{event.text}</div>
+      )}
+      {!!s.paused && (
+        <div className="roundCard pauseBanner">Игра приостановлена</div>
+      )}
+    </section>
+  );
+}

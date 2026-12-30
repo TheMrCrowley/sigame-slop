@@ -1,0 +1,548 @@
+/* Reserve the header and the verdict row before distributing the workspace. */
+#root:has(.desk) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+body:has(.desk) header,
+main:has(.desk) {
+  width: min(97%, 2000px);
+}
+body:has(.desk) header {
+  padding: 7px 0;
+  gap: 8px;
+}
+.deskTools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  order: 1;
+}
+body:has(.desk) header > .flex {
+  order: 2;
+}
+body:has(.desk) header button {
+  padding: 6px 10px;
+}
+main:has(.desk) {
+  min-height: 0;
+  flex: 1;
+  padding: 9px 0 12px;
+  margin-block: 0;
+}
+.desk {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+}
+.desk .deskbar {
+  margin: 0;
+  gap: 6px;
+}
+.deskbar h2 {
+  font-size: clamp(18px, 1.65vw, 27px);
+  line-height: 1.15;
+  display: inline;
+  margin-right: 10px;
+}
+.deskbar .group {
+  gap: 6px;
+}
+.deskbar .group button,
+.deskbar .link {
+  padding: 8px 11px;
+}
+.desk .box,
+.desk .reference {
+  padding: clamp(10px, 1.05vw, 19px);
+  border-radius: 15px;
+}
+.desk .prep,
+.desk .consoleGrid {
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+}
+.desk .prep > .stack {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.desk .prep > .stack > .box,
+.desk .prep > .box,
+.desk .rail .box,
+.desk .reference,
+.desk .endBoard {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.desk .prep .invite {
+  margin-top: 7px;
+  gap: 12px;
+}
+.desk .invite .stack {
+  gap: 6px;
+}
+.desk #qr {
+  width: min(21dvh, 30%, 190px);
+}
+.desk .people {
+  gap: 6px;
+}
+.desk .people > details.audience {
+  padding: 4px 0;
+  margin: 0;
+}
+.desk .person .identity {
+  padding: 6px 9px;
+  gap: 7px;
+  grid-template-columns: 26px minmax(0, 1fr) auto auto;
+}
+.desk .person :is(strong, small) {
+  overflow-wrap: anywhere;
+  line-height: 1.24;
+}
+.desk .identity .badge {
+  height: 27px;
+}
+.desk .prep .people:has(.person:nth-of-type(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desk .prep .people > :not(.person) {
+  grid-column: 1/-1;
+}
+.desk .people:has(.person:nth-of-type(10)) .identity {
+  padding: 4px 6px;
+  gap: 4px;
+}
+.desk .people:has(.person:nth-of-type(10)) .identity strong {
+  display: inline;
+  font-size: 13px;
+  margin-right: 4px;
+}
+.desk .people:has(.person:nth-of-type(10)) .identity small {
+  display: inline;
+}
+.desk .people:has(.person:nth-of-type(10)) .badge {
+  font-size: 13px;
+  height: auto;
+}
+.desk .prep .settings {
+  gap: 9px;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk .prep .settings .launch {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 6px 0 var(--surface);
+  padding: 10px;
+}
+.desk .prep .timers {
+  gap: 8px 14px;
+}
+.desk .prep .toggles {
+  gap: 7px 12px;
+}
+.desk .prep .preview {
+  max-height: 21vh;
+}
+.desk .prep .timers input {
+  padding: 5px 9px;
+}
+.desk .prep .settings > small {
+  font-size: 12px;
+}
+.desk .prep .mediaOptions {
+  margin-top: 1px;
+}
+.desk .prep .mediaOptions summary {
+  cursor: pointer;
+}
+.desk .prep .mediaOptions[open] {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 12px;
+}
+.desk .prep .launch {
+  margin-top: auto;
+}
+.desk .consoleGrid {
+  display: flex;
+  gap: 12px;
+}
+.consoleGrid > .stack:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 6px;
+}
+.consoleGrid .central {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.consoleGrid .central .clockBand {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.clockBand .clock {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.clockBand .track {
+  margin-top: 7px;
+}
+.clockBand .group {
+  gap: 4px;
+}
+.clockBand button,
+.desk .collapsePane {
+  padding: 7px 9px;
+}
+.desk .collapsePane[aria-pressed="true"] {
+  color: var(--tone);
+}
+.clockBand .clock #signal b {
+  font-size: 19px;
+  margin-left: 4px;
+}
+.desk .central .board {
+  flex: 1;
+  grid-auto-rows: minmax(32px, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+.desk .central .line {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.desk .central .line button {
+  padding: 1px;
+  font-size: clamp(15px, min(2vw, 3.8vh), 32px);
+}
+.desk .central .line strong {
+  font-size: clamp(13px, 1.2vw, 19px);
+  width: 25%;
+  line-height: 1.16;
+}
+.desk .central [data-a="advance"] {
+  align-self: flex-end;
+  padding: 6px 10px;
+}
+.central #front {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  text-align: center;
+  font-size: clamp(19px, 1.7vw, 34px);
+}
+.central #front:empty {
+  display: none;
+}
+.central #front > div {
+  margin: 3px 0;
+}
+.central #front img:not(.enlarged),
+.central #front video {
+  max-height: min(100%, 32dvh);
+  object-fit: contain;
+  flex-shrink: 1;
+  min-height: 0;
+}
+.central #front :is(.pointFrame, audio) {
+  flex-shrink: 0;
+}
+.central #front .pointFrame img:not(.enlarged) {
+  max-height: 27dvh;
+}
+.central .remote {
+  margin: 0;
+  padding: 9px;
+  gap: 5px;
+}
+.central .remote button {
+  padding: 5px 8px;
+}
+.central .remote select {
+  padding: 5px 8px;
+  max-width: 180px;
+}
+.central .remote input[type="range"] {
+  min-width: 58px;
+}
+.central .remote .feedback {
+  font-size: 13px;
+}
+.central .localKeys {
+  gap: 5px;
+}
+.central .localKeys button {
+  padding: 5px 8px;
+}
+.inGame .consoleGrid .reference {
+  width: clamp(216px, 22%, 408px);
+  font-size: 16px;
+}
+.reference strong {
+  font-size: clamp(19px, 1.7vw, 32px);
+  line-height: 1.18;
+}
+.desk .reference img:not(.enlarged),
+.desk .reference video {
+  max-height: 26dvh;
+}
+.desk .consoleGrid .rail {
+  width: clamp(232px, var(--players), 530px);
+  position: relative;
+  order: -1;
+  top: auto;
+  overflow: visible;
+  max-height: none;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.grip {
+  position: absolute;
+  inset: 0 -12px 0 auto;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.grip::before {
+  content: "";
+  width: 3px;
+  height: 7%;
+  min-height: 24px;
+  border-radius: 4px;
+  background: var(--edge);
+}
+.grip:hover::before,
+.grip:focus-visible::before {
+  background: var(--tone);
+}
+.desk .consoleGrid[data-players="false"] > .rail,
+.desk .consoleGrid[data-answer="false"] > .reference,
+.compactTabs {
+  display: none;
+}
+.desk.inGame .decisions {
+  margin: 0;
+  position: static;
+  gap: 7px;
+  padding: 10px 12px;
+  z-index: auto;
+}
+.desk .decisions button {
+  font-size: 14px;
+  padding: 9px 12px;
+}
+.desk .deskInfo .journal {
+  border: none;
+  padding-inline: 0;
+}
+.deskInfo .journal > div {
+  max-height: 62dvh;
+}
+.deskInfo .journal h3 {
+  display: none;
+}
+.keyList > div {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  align-items: center;
+  padding: 8px;
+  gap: 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.keyList kbd {
+  font-weight: 700;
+  color: var(--tone);
+}
+.desk .pauseBanner {
+  padding: 8px;
+}
+.endBoard {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.endBoard .row {
+  padding: 12px;
+  background: var(--card);
+  border-radius: 10px;
+}
+.endBoard [data-a="reset"] {
+  grid-column: 1/-1;
+}
+@media (min-width: 1650px) and (min-height: 1050px) {
+  .desk .prep .settings {
+    gap: 18px;
+  }
+  .desk .people {
+    gap: 10px;
+  }
+  .desk .person .identity {
+    padding: 10px;
+  }
+  .desk .person .identity strong {
+    font-size: 18px;
+  }
+}
+@media (max-height: 820px) and (min-width: 951px) {
+  .desk .prep .settings {
+    gap: 7px;
+  }
+  .desk .prep .settings input[type="file"] {
+    padding: 6px;
+  }
+  .desk .prep .toggles label,
+  .desk .prep .timers label {
+    font-size: 13px;
+  }
+  .desk .prep .presets button {
+    padding: 6px 4px;
+  }
+  .desk .prep .settings .launch {
+    padding: 8px;
+  }
+  .desk .prep .timers input {
+    padding: 4px 7px;
+  }
+}
+@media (max-width: 1130px) {
+  .desk .deskbar .group button,
+  .desk .deskbar .link {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .deskbar h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 950px) {
+  .desk .prep {
+    grid-template-rows: auto auto;
+    overflow: auto;
+  }
+  .desk .prep > .stack {
+    grid-template-rows: auto auto;
+  }
+  .desk .prep > .stack > .box,
+  .desk .prep > .box {
+    overflow: visible;
+  }
+  .desk .collapsePane,
+  .grip,
+  .desk .consoleGrid > .stack:first-child,
+  .desk .consoleGrid > .rail,
+  .desk .consoleGrid > .reference {
+    display: none;
+  }
+  .desk .consoleGrid[data-tab="game"] > .stack:first-child {
+    display: flex;
+    width: 100%;
+  }
+  .desk .consoleGrid[data-tab="players"] > .rail,
+  .desk .consoleGrid[data-tab="answer"] > .reference {
+    display: block;
+    width: 100%;
+  }
+  .desk .consoleGrid .rail .box {
+    height: 100%;
+  }
+  .compactTabs {
+    display: flex;
+    gap: 6px;
+  }
+  .compactTabs button {
+    flex: 1;
+    padding: 6px;
+  }
+  .desk .deskbar small,
+  .desk .deskbar .eyebrow {
+    display: none;
+  }
+  .desk .prep .settings {
+    height: auto;
+  }
+  .desk .central .line button {
+    font-size: 15px;
+  }
+  .desk .deskbar,
+  .desk .deskbar .group {
+    margin: 0;
+    gap: 4px;
+  }
+  body:has(.desk) header button {
+    padding: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .desk .deskbar > div:first-child {
+    display: none;
+  }
+  .desk .deskbar .group button,
+  .desk .deskbar .link,
+  body:has(.desk) header button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  body:has(.desk) header > a {
+    display: none;
+  }
+  .deskTools {
+    margin: 0;
+  }
+  .desk {
+    gap: 6px;
+  }
+  .desk .central .line {
+    gap: 2px;
+  }
+  .desk .central .line strong {
+    font-size: 11px;
+  }
+  .desk .central .line button {
+    font-size: 11px;
+  }
+  .desk .central .clockBand .clock .row {
+    gap: 4px;
+  }
+  .desk .clockBand .group {
+    margin: 0;
+  }
+  .desk .clockBand #signal,
+  .desk .clockBand #signal b {
+    font-size: 13px;
+  }
+  .desk .clockBand button,
+  .desk .localKeys button {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .desk.inGame .decisions button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .desk .prep .people:has(.person:nth-of-type(4)) {
+    grid-template-columns: 1fr;
+  }
+}

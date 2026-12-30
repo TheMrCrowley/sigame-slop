@@ -1,0 +1,183 @@
+.finish {
+  grid-column: 1/-1;
+  width: min(100%, 1080px);
+  margin: auto;
+  min-width: 0;
+  display: grid;
+  gap: clamp(10px, 2vh, 28px);
+  text-align: center;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.victory {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  color: var(--tone);
+}
+.victory h2 {
+  font-size: clamp(18px, 2.4vw, 54px);
+  font-weight: 750;
+  margin: 0;
+}
+.rostrum {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 1.5%;
+  isolation: isolate;
+}
+.rostrum > div {
+  flex: 1;
+  max-width: 45%;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  display: grid;
+  align-content: center;
+  gap: 0.12em;
+  height: clamp(90px, 18vh, 230px);
+  padding: 4px;
+  min-width: 0;
+}
+.rostrum > [data-rank="1"] {
+  color: var(--tone);
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--card), var(--tone) 9%);
+}
+.rostrum > [data-rank="2"] {
+  height: clamp(82px, 15vh, 190px);
+  order: -1;
+}
+.rostrum > [data-rank="3"] {
+  height: clamp(76px, 13vh, 165px);
+}
+.rostrum strong {
+  font-size: clamp(14px, 2.6cqw, 42px);
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rostrum b {
+  font-size: clamp(20px, 3.8cqw, 70px);
+  line-height: 1;
+}
+.finishGrid {
+  display: grid;
+  gap: 2cqw;
+  align-items: start;
+}
+.finishRow {
+  display: grid;
+  grid-template-columns: 5% minmax(0, 1fr) 13% 14% 15% 16%;
+  align-items: center;
+  gap: 1%;
+  font-size: clamp(12px, 1.8cqw, 32px);
+  border-bottom: 1px solid var(--edge);
+  padding: 0.45em 0;
+  line-height: 1.25;
+}
+.finishRow > :nth-child(2) {
+  text-align: left;
+}
+.finishRow b,
+.myScore {
+  color: var(--tone);
+}
+.finishRow.legend {
+  color: var(--subtle);
+  font-size: clamp(10px, 1.52cqw, 26px);
+}
+.awards {
+  display: grid;
+  text-align: left;
+  gap: 1em;
+  padding: 1em;
+  background: var(--card);
+  border-radius: 14px;
+}
+.awards small,
+.awards b {
+  display: block;
+}
+.awards small {
+  color: var(--subtle);
+}
+.broadcast .finish {
+  width: 90%;
+}
+.finish:not(.quietFinish) .rostrum > div,
+.finalVerdict {
+  animation: rankIn 0.35s ease-out both;
+}
+@keyframes rankIn {
+  from {
+    opacity: 0.35;
+    transform: translateY(9px);
+  }
+}
+.finalVerdict span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.finalVerdict b {
+  color: var(--tone);
+}
+.sealedBet {
+  color: var(--subtle);
+  font-size: 0.9em;
+}
+.broadcast .sealedBet,
+.broadcast .finalVerdict {
+  padding: 0.32em 1em;
+  border-bottom: 1px solid var(--edge);
+}
+.broadcast.still .finalVerdict {
+  animation: none;
+}
+@container (min-width:650px) {
+  .finishGrid:has(.awards) {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+@container (max-width:480px) {
+  .rostrum > div {
+    height: auto;
+    min-height: 110px;
+  }
+  .rostrum > [data-rank="2"] {
+    min-height: 98px;
+  }
+  .rostrum > [data-rank="3"] {
+    min-height: 85px;
+  }
+  .finishRow {
+    font-size: 12px;
+  }
+  .finishRow.legend {
+    font-size: 10px;
+  }
+}
+
+.audience .finish {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  align-content: start;
+}
+.finish .awards {
+  font-size: clamp(13px, 1.7cqw, 30px);
+  gap: 0.65em;
+}
+@container (max-width:500px) {
+  .finish .awards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 13px;
+  }
+  .finish .awards small {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,88 @@
+body {
+  --bg: #0b111c;
+  --card: #151f30;
+  --edge: #2b3a50;
+  --tone: #88ebc5;
+  --glow: #162d38;
+  --subtle: #b4c3d6;
+  --positive: #91efbc;
+  --negative: #ffa390;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(165deg, var(--glow) -45%, var(--bg) 60%) fixed;
+}
+body.tv {
+  --bg: #060f45;
+  --card: #132e88;
+  --edge: #3658b3;
+  --tone: #ffda76;
+  --glow: #163fa9;
+  --subtle: #c5d5ff;
+  background: linear-gradient(160deg, var(--glow), var(--bg) 84%) fixed;
+}
+:where(button, summary, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--tone) !important;
+  outline-offset: 2px;
+}
+:where(button, summary) {
+  touch-action: manipulation;
+}
+button:enabled {
+  transition:
+    background-color 0.13s,
+    border-color 0.13s,
+    color 0.13s;
+}
+button:enabled:active {
+  filter: brightness(0.91);
+}
+dialog::backdrop {
+  background: rgb(1 6 18/0.72);
+}
+:where(button, input, select, summary) {
+  font-variant-numeric: tabular-nums;
+}
+::selection {
+  background: var(--tone);
+  color: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.tv-full .shared .panel:has(.roster > div:nth-child(11)) {
+  padding: clamp(10px, 2.4vh, 30px);
+  gap: 1.4vh;
+}
+.tv-full .shared .panel:has(.roster > div:nth-child(11)) :is(h1, h3) {
+  margin: 0;
+}
+.tv-full .shared .roster:has(> div:nth-child(11)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1vh;
+}
+.tv-full .shared .roster:has(> div:nth-child(11)) > div {
+  font-size: clamp(14px, min(1.45vw, 2.65vh), 40px);
+  padding: 0.8vh 0.65vw;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+@media (min-width: 350px) and (max-width: 600px) {
+  .audience .gameViewport .scores:has(> div:nth-child(9)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    max-height: 25dvh;
+  }
+  .audience .gameViewport .scores:has(> div:nth-child(9)) > div {
+    padding: 4px 3px;
+    font-size: 11px;
+  }
+  .audience .gameViewport .scores:has(> div:nth-child(9)) > div b {
+    font-size: 13px;
+  }
+}

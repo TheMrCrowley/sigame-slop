@@ -1,0 +1,62 @@
+.sessionTools {
+  width: min(600px, 94vw);
+  max-height: 88dvh;
+  overflow-y: auto;
+  margin: auto;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--card);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.sessionTools::backdrop {
+  background: #010410bb;
+}
+.sessionTools form,
+.sessionTools .savedGame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sessionTools .savedGame {
+  border-top: 1px solid var(--edge);
+  padding-block: 12px;
+}
+.sessionTools .savedGame > div {
+  flex: 1;
+  min-width: 0;
+}
+.sessionTools small {
+  display: block;
+}
+.sessionTools h2 {
+  margin-bottom: 6px;
+}
+.sessionTools button {
+  padding: 10px 12px;
+}
+.sessionTools [role="status"] {
+  color: var(--tone);
+  margin: 10px 0;
+}
+.sessionTools details {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+.sessionTools summary {
+  color: var(--tone);
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.sessionTools li {
+  padding-top: 8px;
+}
+@media (max-width: 480px) {
+  .sessionTools .savedGame {
+    flex-wrap: wrap;
+  }
+  .sessionTools .savedGame > div {
+    flex-basis: 100%;
+  }
+}

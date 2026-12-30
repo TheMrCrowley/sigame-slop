@@ -1,0 +1,45 @@
+{
+  "name": "impulse-quiz",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build && esbuild server/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "test": "vitest run --dir tests",
+    "e2e": "node tests/game.cjs && node tests/screens.cjs && node tests/host.cjs && node tests/audience.cjs && node tests/library.cjs && node tests/rejoin.cjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "zustand": "^5",
+    "motion": "^12",
+    "lucide-react": "^0.562.0",
+    "qrcode-generator": "2.0.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2",
+    "tailwind-merge": "^3",
+    "@radix-ui/react-slot": "^1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9",
+    "vite": "^7",
+    "@vitejs/plugin-react": "^5",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "vitest": "^4",
+    "playwright": "^1.56",
+    "esbuild": "^0.27",
+    "prettier": "^3",
+    "jsqr": "^1.4.0"
+  }
+}
+

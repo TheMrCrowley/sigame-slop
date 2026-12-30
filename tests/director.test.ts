@@ -1,0 +1,239 @@
+import { test, expect, vi, afterEach } from "vitest";
+import {
+  command,
+  due,
+  expire,
+  finishMedia,
+  mediaDue,
+} from "../server/director";
+import { state } from "../server/game";
+import { room } from "../server/room";
+import { demo } from "../src/pack";
+import type { Rules } from "../src/model";
+
+afterEach(() => vi.useRealTimers());
+function setup(options: Partial<Rules> = {}) {
+  vi.useFakeTimers();
+  vi.setSystemTime(100000);
+  const r = room(),
+    host = r.host;
+  const a = command(r, "guest", "join", "Антон")!.token;
+  const b = command(r, "guest", "join", "Борис")!.token;
+  const pack = demo();
+  Object.assign(pack.rounds[0].items[0], {
+    comment: "private",
+    sources: ["memo"],
+    answers: ["test"],
+  });
+  command(r, host, "start", {
+    ...pack,
+    rules: { ...r.rules, respond: 7, delay: 0, choice: 15, ...options },
+  });
+  return { r, host, a, b };
+}
+test("Пауза замораживает нажатия и переносит сроки", () => {
+  const { r, host, a } = setup({ delay: 3 });
+  command(r, a, "choose", 0);
+  command(r, a, "buzz", 0);
+  const end = due(r);
+  command(r, host, "pause", null);
+  vi.advanceTimersByTime(8000);
+  expect(() => command(r, a, "buzz", 0)).toThrow();
+  expect(due(r)).toBe(0);
+  command(r, host, "pause", null);
+  expect(due(r)).toBe(end + 8000);
+  expect(r.players[0].lock).toBe(113000);
+  command(r, host, "extend", null);
+  expect(due(r)).toBe(end + 13000);
+});
+test("Отмена восстанавливает счёт, отвечающего и таймер", () => {
+  const { r, host, a } = setup();
+  command(r, a, "choose", 0);
+  command(r, a, "buzz", 0);
+  vi.advanceTimersByTime(3000);
+  command(r, host, "dispute", true);
+  expect(r.players[0].score).toBe(100);
+  vi.advanceTimersByTime(7000);
+  command(r, host, "undo", null);
+  expect(r.turn).toBe(0);
+  expect(r.players[0].score).toBe(0);
+  expect(r.deadline! - Date.now()).toBe(4000);
+  command(r, host, "judge", false);
+  expect(r.stage).toBe("play");
+});
+test("Закрытые кнопки, ручной сигнал и права ведущего", () => {
+  const { r, host, a, b } = setup({ manual: true });
+  command(r, a, "choose", 0);
+  expect(state(r, b).question?.sources).toBeUndefined();
+  expect(state(r, b).events).toBeUndefined();
+  expect(state(r, host).question?.comment).toBe("private");
+  expect(() => command(r, a, "buzz", 0)).toThrow();
+  expect(() => command(r, b, "release", null)).toThrow();
+  command(r, host, "release", null);
+  command(r, b, "buzz", 1);
+  expect(r.turn).toBe(1);
+});
+test("Переход по таймеру к следующему раунду", () => {
+  const { r, a } = setup({ autoNext: true, display: 3, autoRound: true });
+  r.rounds[0].items.length = 1;
+  command(r, a, "choose", 0);
+  vi.advanceTimersByTime(30000);
+  expect(expire(r)).toBe(true);
+  expect(r.stage).toBe("answer");
+  vi.advanceTimersByTime(3000);
+  expire(r);
+  expect(r.round).toBe(1);
+  expect(r.stage).toBe("board");
+});
+test("Смена роли, вход после старта и свободный выбор", () => {
+  const { r, host, b } = setup({ freePick: true, late: true });
+  command(r, "guest", "join", "Саша");
+  expect(r.players).toHaveLength(3);
+  command(r, b, "choose", 1);
+  command(r, host, "demote", 1);
+  expect(state(r, b).removed).toBe("watch");
+  expect(() => command(r, b, "buzz", 0)).toThrow();
+  command(r, host, "kick", 1);
+  expect(r.players).toHaveLength(1);
+});
+test("Выбор первого игрока сохраняется после перестановки", () => {
+  const r = room();
+  command(r, r.host, "add", "Оля");
+  command(r, r.host, "add", "Ира");
+  command(r, r.host, "pass", 1);
+  command(r, r.host, "move", { from: 1, to: 0 });
+  command(r, r.host, "start", { ...demo(), rules: r.rules });
+  expect(r.players[r.chooser].name).toBe("Ира");
+});
+test("Повторный розыгрыш с сохранением прежних очков", () => {
+  const { r, a, host } = setup();
+  command(r, a, "choose", 0);
+  command(r, host, "force", 0);
+  command(r, host, "judge", true);
+  command(r, host, "next", null);
+  command(r, host, "reopen", 0);
+  command(r, host, "pick", { i: 0, links: {} });
+  expect(r.players[0].score).toBe(100);
+  expect(r.stage).toBe("play");
+});
+
+test("Публичная история, статистика и отмена решения", () => {
+  const { r, host, a, b } = setup({ delay: 2 });
+  command(r, a, "choose", 0);
+  command(r, b, "buzz", 1);
+  expect(state(r, "guest").players[1].stats?.early).toBe(1);
+  expect(JSON.stringify(state(r, "guest").feed)).not.toMatch(
+    /private|memo|test/,
+  );
+  vi.advanceTimersByTime(2500);
+  command(r, a, "buzz", 0);
+  command(r, host, "judge", true);
+  expect(state(r, a).players[0]).toMatchObject({
+    delta: 100,
+    verdict: true,
+    stats: { right: 1, best: 1, fastest: 500, gain: 100, bestRound: 100 },
+  });
+  command(r, host, "undo", null);
+  expect(state(r, a).players[0].stats?.right).toBe(0);
+  expect(state(r, b).feed?.some((e) => e.text.includes("верно"))).toBe(false);
+});
+
+test("Медиа · пауза, отмотка, отдельный ответ и очередь до автоперехода", () => {
+  const { r, host, a, b } = setup({
+    autoMedia: true,
+    autoNext: true,
+    display: 2,
+    rewind: 2,
+  });
+  const q = r.rounds[0].items[0];
+  q.front = [{ url: "q", type: "audio" }];
+  q.back = [
+    { s: "Клип" },
+    { url: "a", type: "video" },
+    { url: "b", type: "audio" },
+  ];
+  command(r, host, "pick", { i: 0, links: {} });
+  vi.advanceTimersByTime(5100);
+  command(r, a, "buzz", 0);
+  expect(r.playback).toMatchObject({ playing: false, position: 5.1 });
+  command(r, host, "judge", false);
+  expect(r.playback?.position).toBeCloseTo(3.1);
+  expect(r.playback?.playing).toBe(true);
+  command(r, b, "buzz", 1);
+  command(r, host, "judge", true);
+  expect(r.playback).toMatchObject({ index: 2, playing: true, position: 0 });
+  r.playback!.length = 5;
+  vi.advanceTimersByTime(5000);
+  expect(due(r)).toBe(0);
+  expect(finishMedia(r)).toBe(true);
+  expect(r.playback?.index).toBe(3);
+  r.playback!.length = 1;
+  vi.advanceTimersByTime(1000);
+  expect(finishMedia(r)).toBe(true);
+  expect(mediaDue(r)).toBe(0);
+  expect(expire(r)).toBe(true);
+});
+test("Ручной запуск и отключение паузы", () => {
+  const { r, host, a } = setup({
+    autoMedia: false,
+    autoAnswer: false,
+    pauseBuzz: false,
+  });
+  const q = r.rounds[0].items[0];
+  q.front = [{ url: "q", type: "audio" }];
+  q.back = [{ url: "a", type: "video" }];
+  command(r, host, "pick", { i: 0, links: {} });
+  expect(r.playback?.playing).toBe(false);
+  command(r, host, "media", {
+    index: 0,
+    playing: true,
+    volume: 0.5,
+    position: 0,
+  });
+  command(r, a, "buzz", 0);
+  expect(r.playback?.playing).toBe(true);
+  command(r, host, "judge", true);
+  expect(r.playback).toMatchObject({ playing: false, index: 1 });
+});
+
+test("Возврат ведущего в лобби с паузы сохраняет игроков и останавливает таймеры", () => {
+  const { r, host, a, b } = setup();
+  command(r, a, "choose", 0);
+  command(r, a, "buzz", 0);
+  expect(() => command(r, b, "reset", null)).toThrow();
+  command(r, host, "judge", false);
+  command(r, host, "pause", null);
+  command(r, host, "reset", null);
+  expect(r).toMatchObject({
+    stage: "lobby",
+    q: null,
+    turn: null,
+    pending: null,
+    paused: 0,
+    until: 0,
+    final: false,
+  });
+  expect(r.players.map((v) => v.token)).toEqual([a, b]);
+  expect(r.players.every((v) => !v.score && !v.miss && !v.lock)).toBe(true);
+  expect(due(r)).toBe(0);
+  expect(r.playback).toBeUndefined();
+  expect(r.undo).toBeUndefined();
+  command(r, host, "start", { ...demo(), rules: r.rules });
+  command(r, a, "choose", 0);
+  expect(r.stage).toBe("play");
+});
+
+test("На табло нумеруются принятые нажатия до смены вопроса", () => {
+  const { r, a, b, host } = setup();
+  command(r, a, "choose", 0);
+  command(r, b, "buzz", 1);
+  command(r, host, "resume", null);
+  expect(state(r, "guest").players[1].buzzOrder).toBeUndefined();
+  command(r, b, "buzz", 1);
+  command(r, host, "judge", false);
+  command(r, a, "buzz", 0);
+  expect(state(r, "guest").players.map((p) => p.buzzOrder)).toEqual([2, 1]);
+  command(r, host, "judge", true);
+  command(r, host, "next", null);
+  expect(state(r, "guest").players.every((p) => !p.buzzOrder)).toBe(true);
+});

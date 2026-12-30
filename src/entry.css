@@ -1,0 +1,170 @@
+main:has(.entry) {
+  padding-block: clamp(16px, 6vh, 80px) 18px;
+}
+.entry {
+  display: grid;
+  grid-template-columns: 1.15fr minmax(345px, 1fr);
+  align-items: center;
+  gap: clamp(16px, 5vw, 68px);
+  max-width: 1070px;
+  margin: auto;
+}
+.entryIntro h1 {
+  font-size: clamp(48px, 6.2vw, 84px);
+  line-height: 1.03;
+  max-width: 9em;
+  text-wrap: balance;
+  font-weight: 800;
+}
+.entryIntro span,
+.entryResume {
+  color: var(--tone);
+}
+.entryIntro p {
+  max-width: 32ch;
+  margin-block: 20px 28px;
+  font-size: 18px;
+}
+.entryIntro button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.entry.invited {
+  display: block;
+  max-width: 454px;
+}
+.entry .entryForm {
+  gap: 16px;
+  border-radius: 20px;
+  padding: clamp(18px, 3vw, 34px);
+}
+.entry h2 {
+  margin: 0;
+  font-size: clamp(21px, 2.4vw, 30px);
+  line-height: 1.16;
+  font-weight: 700;
+}
+.entry label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.entry label input {
+  font-size: 16px;
+  color: #fff;
+  min-height: 44px;
+}
+.entryRoles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.entryRoles button,
+.entryResume {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  min-height: 46px;
+  font-size: clamp(13px, 3.8vw, 16px);
+}
+.entryResume {
+  border-color: var(--tone);
+}
+.entryRoles svg,
+.entryResume svg {
+  width: 18px;
+  height: 18px;
+}
+.entryForm a {
+  font-size: 14px;
+  letter-spacing: 0;
+  text-align: center;
+  padding: 6px;
+}
+.entryTitle b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.entry [role="alert"] {
+  color: #ffb798;
+}
+.entry .recent {
+  grid-column: 1/-1;
+  max-height: 30dvh;
+  overflow: auto;
+  padding: 14px 18px;
+  margin: 0;
+}
+.entry .recent summary {
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  main:has(.entry) {
+    padding-block: 14px;
+  }
+  .entry {
+    max-width: 450px;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .entryIntro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .entryIntro h1 {
+    font-size: clamp(21px, 6vw, 27px);
+    margin: 0;
+  }
+  .entryIntro p,
+  .entryIntro svg {
+    display: none;
+  }
+  .entryIntro button {
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 10px;
+  }
+  .entry .entryForm {
+    gap: 12px;
+  }
+  .entry.invited .entryForm {
+    gap: 10px;
+  }
+  .entry .recent {
+    max-height: 24dvh;
+  }
+}
+@media (max-height: 500px) {
+  main:has(.entry) {
+    padding-top: 6px;
+  }
+  .entry.invited .entryForm {
+    gap: 6px;
+    padding: 12px;
+  }
+  .entryTitle h2 {
+    font-size: 20px;
+  }
+  .entryForm a {
+    padding: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entryResume {
+    animation: seatAppear 0.16s ease-out;
+  }
+  @keyframes seatAppear {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

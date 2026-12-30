@@ -1,0 +1,400 @@
+.libDialog {
+  width: min(1130px, 96vw);
+  height: min(900px, 93dvh);
+  max-height: 96dvh;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  padding: clamp(12px, 2vw, 24px);
+  margin: auto;
+  overflow: hidden;
+  font: inherit;
+}
+.libDialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.libDialog::backdrop {
+  background: #010512cf;
+}
+.libDialog h2,
+.libDialog h3,
+.libDialog p {
+  margin: 0;
+}
+.libDialog h2 {
+  flex: 1;
+  font-size: clamp(19px, 2vw, 28px);
+}
+.libDialog h3 {
+  font-size: clamp(18px, 2vw, 26px);
+}
+.libDialog button {
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.libBar,
+.libSearch,
+.libFilters,
+.libNumbers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.libBar,
+.libFilters,
+.libNumbers {
+  flex-wrap: wrap;
+}
+.libSearch {
+  flex: 1;
+  min-width: 160px;
+  padding-left: 12px;
+  background: var(--card);
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+}
+.libSearch svg {
+  width: 18px;
+}
+.libSearch input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px;
+}
+.libFilters small {
+  margin-left: auto;
+}
+.libFilters button {
+  background: transparent;
+  border: 0;
+}
+.libFilters button[aria-pressed="true"] {
+  color: var(--tone);
+  background: var(--card);
+}
+.libScroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.libGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 16px;
+  padding: 2px 6px 6px 2px;
+}
+.libGrid > p {
+  grid-column: 1/-1;
+}
+.libGrid article {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.libGrid .libOpen {
+  display: grid;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  justify-content: stretch;
+  gap: 6px;
+}
+.libGrid .libOpen strong {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.libDialog * {
+  overflow-wrap: anywhere;
+}
+.libGrid .libBar {
+  margin-top: auto;
+}
+.libGrid .hot {
+  flex: 1;
+}
+.libDialog .libStar[aria-pressed="true"] {
+  color: #ffcb54;
+}
+.libNumbers {
+  justify-content: space-between;
+  font-size: 13px;
+  color: #c4cfe4;
+  gap: 5px;
+}
+.libNumbers b {
+  color: var(--tone);
+}
+.libCover {
+  background: linear-gradient(130deg, var(--glow), var(--bg));
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: clamp(98px, 17vh, 190px);
+  margin-bottom: 4px;
+}
+.libCover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  margin: 0;
+}
+.libCover svg {
+  color: var(--tone);
+  width: 40px;
+  height: 40px;
+}
+.libProfile {
+  display: grid;
+  grid-template-columns: min(38%, 320px) 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.libProfile > div:last-child,
+.libDetails {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.libDetails {
+  padding: 4px;
+}
+.libDetails .libCover {
+  height: clamp(110px, 25vh, 240px);
+}
+.libDetails details,
+.libReport {
+  background: var(--card);
+  padding: 12px;
+  border-radius: 10px;
+}
+.libDetails details details {
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 8px;
+}
+.libDetails summary {
+  font-weight: bold;
+  cursor: pointer;
+}
+.libReport {
+  color: var(--tone);
+}
+.libReport svg {
+  display: inline;
+  width: 18px;
+}
+.libDialog [role="alert"] {
+  color: #ffbd9d;
+}
+@media (max-width: 600px) {
+  .libDialog[open] {
+    gap: 8px;
+  }
+  .libDialog button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .libProfile {
+    grid-template-columns: 1fr;
+  }
+  .libFilters {
+    gap: 2px;
+  }
+  .libDetails .libCover {
+    height: 125px;
+  }
+  .libSearch input {
+    font-size: 14px;
+    padding-inline: 0;
+  }
+}
+@media (min-width: 1050px) and (max-height: 900px) {
+  .libDialog {
+    padding: 16px;
+  }
+  .libDialog[open] {
+    gap: 9px;
+  }
+  .libGrid {
+    gap: 10px;
+  }
+  .libGrid article {
+    padding: 10px;
+    gap: 7px;
+  }
+  .libGrid .libOpen {
+    grid-template-columns: 30% 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 6px 12px;
+  }
+  .libGrid .libOpen strong {
+    font-size: 16px;
+    align-self: end;
+  }
+  .libGrid .libOpen .libCover {
+    grid-row: span 2;
+    margin-bottom: 0;
+    height: clamp(86px, calc(46dvh - 212px), 147px);
+  }
+  .libGrid .libOpen img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .libGrid .libOpen small {
+    font-weight: 400;
+  }
+  .libGrid .libOpen > small:empty {
+    display: none;
+  }
+}
+
+.libBody {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  gap: 14px;
+}
+.libBody .libScroll {
+  min-width: 0;
+  scrollbar-gutter: stable;
+}
+.libBody .libDrawer {
+  flex: 1.35;
+  border-left: 1px solid var(--edge);
+  padding: 0 12px;
+}
+.libBody .libGrid article {
+  position: relative;
+}
+.libGrid article[data-selected="true"],
+.libGrid article:hover {
+  border-color: var(--tone);
+}
+.libGrid .libOpen::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: 16px;
+}
+.libGrid .libOpen:active {
+  transform: none;
+}
+.libGrid .libOpen:focus-visible::after {
+  outline: 2px solid var(--tone);
+}
+.libGrid .libBar .libStar {
+  position: relative;
+}
+.libGrid .libBar .libBad {
+  color: #ffb798;
+}
+.libGrid .libOpen .libCover {
+  background: var(--bg);
+}
+.libBody .libGrid .libOpen {
+  grid-template-columns: 37% 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 5px 12px;
+}
+.libBody .libGrid .libOpen .libCover {
+  height: clamp(100px, 17vh, 155px);
+  grid-row: span 2;
+}
+.libBody .libGrid .libOpen strong {
+  align-self: end;
+}
+.libBody .libGrid .libOpen small {
+  align-self: start;
+  font-weight: 400;
+}
+.libBody .libGrid.libList {
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+.libBody .libGrid.libList article {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  flex-wrap: wrap;
+}
+.libBody .libGrid.libList .libOpen {
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto auto;
+  flex: 1 1 235px;
+}
+.libBody .libList .libOpen .libCover {
+  height: 60px;
+  margin: 0;
+}
+.libBody .libList .libOpen strong {
+  font-size: 15px;
+}
+.libBody .libList .libBar {
+  margin: 0;
+}
+.libFilters select {
+  padding: 7px 10px;
+  font-size: 14px;
+}
+@media (max-width: 850px) {
+  .libDialog.showing
+    :is(.libTools, .libFilters, .libBody > .libScroll:first-child) {
+    display: none;
+  }
+  .libBody .libDrawer {
+    padding: 0;
+    border-left: 0;
+  }
+  .libDialog .libFilters select {
+    font-size: 13px;
+  }
+}
+@media (max-width: 530px) {
+  .libDialog .libFilters button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .libDialog .libTools button {
+    font-size: 0;
+    gap: 0;
+  }
+  .libDialog .libTools button svg {
+    width: 20px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .libBody .libDrawer {
+    animation: libEnter 0.18s ease-out;
+  }
+  @keyframes libEnter {
+    from {
+      transform: translateX(10px);
+      opacity: 0.6;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}

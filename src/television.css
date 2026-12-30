@@ -1,0 +1,869 @@
+main:has(.broadcast) {
+  width: 96%;
+  padding: 1.6vh 0;
+}
+.broadcast {
+  height: calc(96dvh - 100px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+  font-size: clamp(14px, 1.55vw, 42px);
+  line-height: 1.2;
+}
+.tv-full .broadcast {
+  height: 96dvh;
+}
+.airTop,
+.airTime,
+.airScores > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vw;
+}
+.airTop {
+  font-size: clamp(14px, 1.55vw, 48px);
+  color: var(--tone);
+  font-weight: 700;
+}
+.airTop b {
+  font-size: 1.2em;
+  color: white;
+  text-align: center;
+}
+.airTop span {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.73em;
+}
+.broadcastBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+  align-items: stretch;
+  overflow: auto;
+  text-align: center;
+}
+.broadcast .board {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  margin: 0;
+  gap: 0.8vh;
+}
+.broadcast .board .line {
+  flex-wrap: nowrap;
+  gap: 0.6vw;
+}
+.broadcast .board .line strong {
+  font-size: clamp(13px, min(2vw, 4vh), 60px);
+  width: 25%;
+  text-align: left;
+}
+.broadcast .board button {
+  font-size: clamp(15px, min(2.7vw, 5.4vh), 84px);
+  padding: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+.broadcast .board .spent {
+  opacity: 0.26;
+}
+.airStage {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.5vh;
+  font-size: clamp(20px, min(3.2vw, 6.2vh), 96px);
+  line-height: 1.24;
+  border-radius: 1.3vw;
+  background: linear-gradient(
+    130deg,
+    var(--card),
+    color-mix(in srgb, var(--card), transparent 40%)
+  );
+  border: 1px solid var(--edge);
+  padding: 1.3vh 2vw;
+  animation: airIn 0.32s ease-out;
+}
+.airStage #front,
+.broadcastParts {
+  width: 100%;
+}
+.broadcastParts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1vh;
+  flex-wrap: wrap;
+}
+.broadcastParts .copy {
+  width: 100%;
+  white-space: pre-wrap;
+}
+.broadcastParts .stillImage {
+  flex: 1;
+  min-width: 28%;
+}
+.broadcastParts .standby {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.broadcastParts .liveFile:has(audio) {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.broadcast .airStage :is(img, video):not(.projected, .enlarged) {
+  margin: auto;
+  max-height: 53dvh;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.broadcast .airStage .pointFrame {
+  margin: auto;
+}
+.broadcast .airStage .liveFile video:not(.projected) {
+  width: 80vw;
+  height: 47dvh;
+}
+.broadcast .airStage img.projected:not(.pointFrame img) {
+  object-fit: contain;
+  box-sizing: border-box;
+  padding: 2dvh 2vw;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+.broadcast .airStage.compare {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 2vw;
+}
+.compare .answerHeading,
+.compare .airTrack {
+  grid-column: 1/-1;
+}
+.answerHeading,
+.airSignal {
+  color: var(--tone);
+  font-weight: 800;
+  font-size: clamp(16px, 2.4vw, 70px);
+}
+.solution {
+  border-color: var(--tone);
+}
+.airTime {
+  color: var(--tone);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.airTime > div {
+  flex: 1;
+  height: 1vh;
+  background: var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.airTime i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transition: width 0.12s linear;
+}
+.urgent,
+.airScores small {
+  color: #ff987a;
+}
+.airTrack {
+  font-size: clamp(13px, 1.4vw, 32px);
+  width: min(65%, 900px);
+  font-variant-numeric: tabular-nums;
+}
+.airTrack progress {
+  width: 100%;
+  height: 0.65em;
+  accent-color: var(--tone);
+}
+.wave {
+  width: 100%;
+  height: 13vh;
+  margin: 1vh auto;
+}
+.airScores {
+  display: grid;
+  gap: 0.55vw;
+}
+.airScores > div {
+  padding: 1.2vh 0.85vw;
+  border: 1px solid var(--edge);
+  border-left: 5px solid;
+  border-radius: 0.7vw;
+  background: var(--card);
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+.airScores span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.airScores b {
+  font-size: 1.3em;
+  color: var(--tone);
+  animation: airIn 0.4s;
+}
+.airScores .lit {
+  box-shadow: inset 0 0 0 2px var(--tone);
+  background: var(--glow);
+}
+.airScores small:empty {
+  display: none;
+}
+.airScores > div:has(~ div:nth-child(6)),
+.airScores:has(> div:nth-child(6)) > div {
+  font-size: 0.76em;
+}
+.roundCard,
+.notice,
+.airWarning {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 8;
+  background: var(--bg);
+  color: var(--tone);
+  font-weight: 800;
+  font-size: 6vw;
+  pointer-events: none;
+  animation: airIn 0.28s;
+}
+.notice,
+.airWarning {
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  padding: 2vh 3vw;
+  background: #88223a;
+  color: white;
+  font-size: 2.5vw;
+  border-radius: 1vw;
+}
+.airWarning {
+  pointer-events: auto;
+  font-size: 20px;
+}
+.lastRound .airStage {
+  box-shadow: inset 0 0 5vw #ffcc411c;
+  border-color: #efcf85;
+}
+.tv .airStage {
+  background: radial-gradient(ellipse at top, #1549c4, #051656);
+  border-radius: 5px;
+}
+.tv .airStage .copy,
+.tv .broadcast .board strong {
+  font-family: Georgia, serif;
+}
+.broadcast .ranking {
+  width: 95%;
+  margin: auto;
+}
+.broadcast .ranking > div {
+  padding: 0.5vh 1vw;
+}
+@keyframes airIn {
+  from {
+    opacity: 0.25;
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .broadcast * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.broadcast .notice {
+  inset: auto 0 17vh;
+}
+.broadcast .airStage .pointFrame img {
+  margin: 0;
+}
+.broadcast .airStage:has(.liveFile video) .airTrack {
+  font-size: clamp(12px, 1vw, 25px);
+}
+.broadcast .airStage:has(.liveFile video) video:not(.projected) {
+  height: 39dvh;
+}
+.broadcast .airStage.compare .liveFile video:not(.projected) {
+  width: 100%;
+}
+.broadcast .airStage .copy {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.broadcast .airStage #front,
+.broadcast .broadcastParts {
+  min-width: 0;
+}
+.broadcast .airStage {
+  grid-template-columns: minmax(0, 1fr);
+}
+.broadcast .airStage.compare {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.broadcast .airStage .liveFile {
+  max-width: 100%;
+}
+.broadcast .roundCard.pauseBanner {
+  z-index: 7;
+}
+.broadcast .airScores .lit {
+  animation: airIn 0.2s;
+}
+.broadcast .airSignal.speaker {
+  background: var(--tone);
+  color: var(--bg);
+  border-radius: 0.7em;
+  padding: 0.1em;
+}
+.broadcast .airStage.solution {
+  animation: answerIn 0.4s;
+}
+@keyframes answerIn {
+  from {
+    box-shadow: inset 0 0 6vw #52ffc566;
+    opacity: 0.5;
+  }
+}
+.broadcast .broadcastBody:has(.projected) {
+  zoom: 1 !important;
+}
+.broadcast .broadcastBody:has(.enlarged) {
+  zoom: 1 !important;
+}
+.broadcast .airTrack progress {
+  display: block;
+  margin: 4px auto;
+}
+.tv-full:has(.broadcast) #fullscreen {
+  font-size: 14px;
+  padding: 8px;
+  top: auto;
+  bottom: 2vh;
+  z-index: 12;
+}
+
+.selection {
+  position: fixed;
+  inset: 10vh auto auto 50%;
+  transform: translateX(-50%);
+  animation: pickCard 0.65s both;
+  pointer-events: none;
+  color: var(--bg);
+  background: var(--tone);
+  font-weight: 800;
+  border-radius: 0.7em;
+  padding: 0.6em 1.4em;
+  font-size: 2vw;
+  text-align: center;
+}
+@keyframes pickCard {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 1em) scale(0.8);
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -1em);
+  }
+}
+.airScores .won small {
+  color: var(--tone);
+}
+.airScores .lost {
+  box-shadow: inset 0 0 0 2px #fd7768;
+}
+.airScores .won {
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.broadcast .airTrack progress::-webkit-progress-bar {
+  background: var(--edge);
+  border-radius: 8px;
+}
+.broadcast .airTrack progress::-webkit-progress-value {
+  background: var(--tone);
+  border-radius: 8px;
+}
+.broadcast .airTrack progress {
+  appearance: none;
+}
+.broadcast .airStage .pointFrame img.projected {
+  object-fit: contain;
+}
+@media (max-height: 520px) {
+  .tv-full .broadcast .airStage {
+    padding: 1vh 1vw;
+    font-size: 4.7vh;
+  }
+  .broadcast .airStage .liveFile video:not(.projected) {
+    height: 32dvh;
+  }
+  .broadcast .airTrack {
+    font-size: 12px;
+  }
+  .broadcast .airScores > div {
+    padding: 0.75vh 1vw;
+  }
+  .broadcast .airStage .wave {
+    height: 9vh;
+  }
+  .broadcast .airSignal {
+    font-size: 4vh;
+  }
+}
+
+.tv-full:has(.broadcast) #fullscreen {
+  bottom: auto;
+  top: 10vh;
+  right: 1vw;
+}
+.broadcast .airStage .pointFrame img:not(.projected) {
+  height: auto;
+}
+.broadcast .airStage .pointFrame {
+  max-height: 53dvh;
+}
+
+/* Size the stage from the actual header and live scoreboard, including 4K. */
+#root:has(.broadcast) {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+}
+body:has(.broadcast) main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+body:has(.broadcast) .broadcast {
+  box-sizing: border-box;
+  height: 100%;
+  padding: max(var(--padHeight), env(safe-area-inset-top))
+    max(var(--padWidth), env(safe-area-inset-right))
+    max(var(--padHeight), env(safe-area-inset-bottom))
+    max(var(--padWidth), env(safe-area-inset-left));
+}
+.broadcast .boardHint {
+  justify-content: center;
+}
+.screenCog {
+  position: fixed;
+  top: 10vh;
+  right: 1vw;
+  z-index: 12;
+  padding: 8px;
+  transition: opacity 0.2s;
+}
+.tv-full .screenCog {
+  top: calc(10vh + 47px);
+}
+.tv-idle .screenCog:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+body:has(.screenOptions[open]) * {
+  cursor: auto;
+}
+.screenOptions button {
+  cursor: pointer;
+}
+.screenOptions label {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+}
+.screenOptions input {
+  padding: 0;
+  accent-color: var(--tone);
+}
+.screenOptions button[aria-pressed="true"] {
+  color: var(--tone);
+  border-color: var(--tone);
+}
+.broadcast .airStage img.projected:not(.pointFrame img),
+.broadcast .airStage video.projected {
+  padding: var(--padHeight) var(--padWidth);
+  box-sizing: border-box;
+  object-fit: contain;
+}
+.broadcast .airStage .pointFrame img.projected {
+  max-height: calc(100dvh - var(--padHeight) * 2);
+  max-width: calc(100vw - var(--padWidth) * 2);
+}
+.airTop {
+  gap: 2vw;
+}
+.airTop > * {
+  min-width: 0;
+}
+.broadcast .airStage .copy:empty {
+  display: none;
+}
+.broadcast .specialCard,
+.introCard > div {
+  display: grid;
+  justify-items: center;
+  gap: 1.6dvh;
+  text-align: center;
+}
+.broadcast .specialCard {
+  animation: appearSpecial 0.45s ease-out;
+}
+.broadcast .specialCard svg,
+.introCard svg {
+  color: var(--tone);
+  width: min(9vw, 14vh);
+  height: min(9vw, 14vh);
+  stroke-width: 1.35;
+}
+.broadcast .specialCard b {
+  font-size: clamp(28px, 6vw, 180px);
+  letter-spacing: -0.04em;
+}
+.broadcast .specialCard h3 {
+  margin: 0;
+  font-size: clamp(16px, 2.4vw, 86px);
+  font-weight: 500;
+}
+.broadcast .introCard {
+  background: radial-gradient(ellipse at 50% 95%, var(--glow), var(--bg) 75%);
+  animation: roundIn 1.28s both;
+  overflow: hidden;
+}
+.introCard > div {
+  max-width: 88vw;
+}
+.introCard small {
+  color: var(--tone);
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-size: clamp(14px, 1.9vw, 80px);
+}
+.introCard strong {
+  color: white;
+  font-size: clamp(24px, 6vw, 220px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+.introCard::before,
+.introCard::after {
+  content: "";
+  position: absolute;
+  height: 22vw;
+  width: 22vw;
+  transform: rotate(45deg);
+  border: 1vw double var(--tone);
+  opacity: 0.28;
+  pointer-events: none;
+}
+.introCard::before {
+  left: -20vw;
+}
+.introCard::after {
+  right: -20vw;
+}
+.broadcast .board .line {
+  animation: rowIn 0.32s ease-out;
+}
+.broadcast .airScores .won b,
+.broadcast .airScores .lost b {
+  animation: totalChange 0.4s ease-out;
+}
+.broadcast .airSignal.speaker {
+  animation: appearSpecial 0.2s ease-out;
+}
+.broadcast .airScores .lit {
+  background: linear-gradient(120deg, var(--glow), var(--card));
+  border-color: var(--tone);
+}
+.tv .broadcast .airScores .lit {
+  background: linear-gradient(115deg, #1453c5, #102674);
+}
+.broadcast .airTime.urgent > div i {
+  animation: lowTime 1s ease-in-out infinite;
+}
+.broadcast .airTrack {
+  width: min(65%, 1650px);
+}
+.broadcast .airScores small {
+  white-space: nowrap;
+}
+.broadcast .airScores > div {
+  overflow-wrap: anywhere;
+}
+.broadcast .ranking h2 {
+  color: var(--tone);
+  font-size: clamp(18px, 2.2vw, 86px);
+}
+.broadcast .ranking .podium svg {
+  width: 3.2vw;
+  height: 3.2vw;
+}
+.broadcast .ranking .podium b {
+  font-size: 2.1vw;
+}
+.broadcast .ranking .podium > div {
+  animation: appearSpecial 0.42s ease-out;
+}
+.broadcast .ranking:has(> div:nth-child(11)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 4vw;
+}
+.broadcast .ranking :is(h2, p, .podium) {
+  grid-column: 1/-1;
+}
+@keyframes rowIn {
+  from {
+    opacity: 0.5;
+    transform: translateY(0.5vh);
+  }
+}
+@keyframes roundIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+@keyframes appearSpecial {
+  from {
+    opacity: 0.2;
+    transform: translateY(1.3vh);
+  }
+}
+@keyframes totalChange {
+  0% {
+    transform: scale(0.9);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes lowTime {
+  50% {
+    opacity: 0.65;
+  }
+}
+@media (min-width: 2400px) {
+  .broadcast {
+    font-size: 1.6vw;
+  }
+  .broadcast .airTop {
+    font-size: 1.45vw;
+  }
+  .broadcast .airStage {
+    font-size: min(3.2vw, 6.2vh);
+  }
+  .broadcast .airSignal,
+  .broadcast .answerHeading {
+    font-size: 2.4vw;
+  }
+  .broadcast .board .line strong {
+    font-size: 1.95vw;
+  }
+  .broadcast .board .line button {
+    font-size: min(2.7vw, 5.4vh);
+  }
+  .broadcast .airScores > div {
+    border-left-width: 0.38vw;
+  }
+  .broadcast .airTrack,
+  .broadcast .airStage:has(.liveFile video) .airTrack {
+    font-size: 1.45vw;
+  }
+  .tv-full .shared {
+    font-size: 1.55vw;
+    gap: 2vw;
+  }
+  .tv-full .shared h1 {
+    font-size: 6vw;
+  }
+  .tv-full .shared :is(h2, h3) {
+    font-size: 2.1vw;
+  }
+  .tv-full .shared .roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5vw;
+  }
+  .tv-full .shared .roster div {
+    font-size: 1.5vw;
+    padding: 0.55vw;
+  }
+  .tv-full .shared .panel {
+    padding: 1.8vw;
+  }
+}
+@media (max-height: 500px) {
+  .broadcast .airScores > div {
+    padding: 0.35vh 0.7vw;
+    font-size: 12px;
+  }
+  .broadcast .airScores b {
+    font-size: 1.1em;
+  }
+  .broadcast .airScores .lit {
+    box-shadow: inset 0 0 0 1px var(--tone);
+  }
+  .broadcast .airScores small {
+    font-size: 10px;
+  }
+  .broadcast .ranking .podium > div {
+    padding: 4px 6px;
+  }
+  .broadcast .ranking .podium > div:first-child {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .broadcast * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.airScores .buzzOrder {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--bg);
+  font-size: 0.77em;
+  font-weight: 800;
+  font-style: normal;
+  margin-right: 0.45em;
+}
+.broadcast .airSignal {
+  line-height: 1.35;
+  padding-bottom: 0.08em;
+}
+.broadcast .introCard {
+  animation-duration: 3.18s;
+}
+.broadcast .introCard strong {
+  font-size: clamp(20px, min(5vw, 7.8vh), 140px);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.themeRoll {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 80vw;
+  gap: 1vh 2vw;
+  margin-top: 1.5vh;
+  font-size: clamp(13px, min(2vw, 3vh), 56px);
+  color: var(--subtle);
+}
+.themeRoll span {
+  border-top: 2px solid var(--tone);
+  padding-top: 0.4em;
+  animation: airIn 0.35s ease-out;
+}
+.broadcastParts .copy {
+  text-wrap: balance;
+  line-height: 1.24;
+}
+.broadcastParts[data-density="short"] .copy {
+  font-size: 1.16em;
+}
+.broadcastParts[data-density="long"] .copy {
+  font-size: 0.77em;
+  text-wrap: pretty;
+  max-width: 78ch;
+}
+.broadcastParts[data-density="media"] .copy {
+  font-size: 0.76em;
+}
+.broadcast
+  .airStage:not(.compare)
+  .broadcastParts:has(.stillImage):not(:has(.liveFile))
+  img:not(.projected, .enlarged) {
+  max-height: 58dvh;
+  object-fit: contain;
+}
+.broadcast .broadcastParts:has(.stillImage ~ .stillImage) .stillImage {
+  min-width: 30%;
+  max-width: 48%;
+}
+.broadcast .airSignal.speaker {
+  background: var(--tone);
+  color: var(--bg);
+  align-self: center;
+  border-radius: 0.5em;
+  padding: 0.16em 0.9em;
+}
+.broadcast .airSignal.go {
+  animation: openSignal 0.42s ease-out;
+}
+@keyframes openSignal {
+  from {
+    background: var(--tone);
+    color: var(--bg);
+  }
+}
+.broadcast .airStage.solution {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--edge));
+}
+.broadcast .airStage:not(.solution) {
+  animation-name: fromCell;
+}
+@keyframes fromCell {
+  from {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+}
+.broadcast .airStage:has(.liveFile audio) .wave {
+  height: 10dvh;
+}
+.broadcast.still * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .introCard,
+  .selection {
+    display: none !important;
+  }
+}

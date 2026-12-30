@@ -1,0 +1,458 @@
+/* Desktop: one toolbar, with room controls first and device preferences last. */
+@media (min-width: 951px) {
+  #root:has(.desk.inGame) {
+    display: grid;
+    width: min(97%, 2000px);
+    margin: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  #root main:has(.desk.inGame),
+  .desk.inGame {
+    display: contents;
+  }
+  #root:has(.desk.inGame) header {
+    grid-area: 1/2;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .inGame .deskbar {
+    grid-area: 1/1;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .inGame .deskbar > div:first-child {
+    min-width: 0;
+  }
+  .inGame .deskbar .eyebrow {
+    letter-spacing: 0.08em;
+  }
+  .inGame .deskbar h2 {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    font-size: 19px;
+  }
+  .inGame .deskbar .group {
+    flex-shrink: 0;
+  }
+  .inGame .consoleGrid {
+    grid-area: 2/1/3/-1;
+  }
+  .desk.inGame .decisions {
+    grid-area: 3/1/4/-1;
+  }
+  #root:has(.desk.inGame) header > a {
+    font-size: 0;
+    gap: 0;
+  }
+  #root:has(.desk.inGame) header svg {
+    width: 17px;
+    height: 17px;
+  }
+  #root:has(.desk.inGame) header button,
+  .inGame .deskbar .group button,
+  .inGame .deskbar .link {
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+  #root:has(.desk.inGame) header .deskTools > button span,
+  .inGame .deskbar [data-a="mute"] span {
+    display: none;
+  }
+  .inGame .deskbar [data-a="mute"][aria-pressed="true"] {
+    color: #ffb494;
+  }
+  #root:has(.desk.inGame) header .deskTools {
+    padding-left: 10px;
+    border-left: 1px solid var(--edge);
+  }
+  #root:has(.desk.inGame) header .deskTools button[aria-pressed="true"] {
+    color: var(--tone);
+    border-color: currentColor;
+  }
+  .desk.inGame .deskbar > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, auto) auto;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .desk.inGame .deskbar .eyebrow {
+    grid-column: 1/-1;
+  }
+  .desk.inGame .deskbar small {
+    white-space: nowrap;
+  }
+  .inGame .deskbar .group {
+    order: 2;
+  }
+}
+@media (min-width: 951px) and (max-width: 1280px) {
+  .desk.inGame .deskbar small {
+    display: none;
+  }
+  #root:has(.desk.inGame) header :is(#theme, #sound) {
+    font-size: 0;
+    gap: 0;
+  }
+  #root:has(.desk.inGame) header button,
+  .inGame .deskbar .group button,
+  .inGame .deskbar .link {
+    padding: 7px;
+  }
+}
+.desk .consoleGrid .central {
+  position: relative;
+}
+.desk .central .skipIntro {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  padding: 6px 9px;
+  color: var(--tone);
+}
+.desk .consoleGrid .central #front {
+  font-size: clamp(21px, 2.1vw, 38px);
+  text-wrap: pretty;
+  line-height: 1.26;
+}
+.desk .consoleGrid .central #front:has(img, video, audio) {
+  font-size: clamp(18px, 1.55vw, 28px);
+}
+.desk .consoleGrid .reference > strong {
+  display: block;
+  color: var(--tone);
+  font-size: clamp(22px, 2.15vw, 36px);
+  letter-spacing: -0.02em;
+  margin: 0.25em 0 0.45em;
+}
+.desk .reference h3 {
+  margin-top: 20px;
+}
+.desk .reference .eyebrow {
+  letter-spacing: 0.07em;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.desk .person[data-responding],
+.desk .central[data-responding] .clock #signal,
+.desk .decisions[data-judging] strong {
+  --status: var(--tone);
+  color: var(--tone);
+}
+.desk .person[data-responding] {
+  background: color-mix(in srgb, var(--tone) 9%, var(--card));
+  border-color: var(--tone);
+}
+.desk .person.gray {
+  --status: #afbdd2;
+}
+.desk .scoreReadout {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+}
+.scoreLoss,
+.scoreGain {
+  font-size: 13px;
+  font-weight: 700;
+}
+.scoreGain {
+  color: #86efba;
+}
+.scoreLoss {
+  color: #ffad9e;
+}
+.desk.inGame .decisions {
+  box-shadow: none;
+}
+.desk.inGame .decisions[data-judging] {
+  justify-content: center;
+  gap: 9px;
+}
+.desk .decisions[data-judging] strong {
+  font-size: 18px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk .decisions time {
+  font-size: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.desk.inGame .decisions :is(.yes, .no) {
+  padding: 11px 16px;
+  font-size: 16px;
+  border: 0;
+}
+.desk.inGame .decisions kbd {
+  font: 600 12px/1.35 monospace;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-left: 10px;
+  opacity: 0.8;
+}
+.desk .decisions[data-judging] button:not(.yes, .no) {
+  background: transparent;
+}
+.desk .central .remote .feedback {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.desk .central .remote .feedback span {
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+.desk .screenIssue {
+  color: #ffcd9a;
+  font-weight: 600;
+}
+.desk .roomReadiness {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+}
+.desk .roomReadiness span:last-child {
+  color: var(--tone);
+}
+.desk .extraRules {
+  justify-self: start;
+  border: none;
+  padding: 0;
+  font-weight: 600;
+  color: var(--tone);
+  background: none;
+}
+.desk .extraRules svg {
+  margin-right: 4px;
+}
+.desk dialog.deskDrawer,
+body dialog.sessionTools {
+  margin: 0 0 0 auto;
+  inset: 0;
+  max-height: 100dvh;
+  height: 100dvh;
+  width: min(610px, 100%);
+  max-width: 100%;
+  padding: clamp(14px, 2vw, 26px);
+  border: 0;
+  border-left: 1px solid var(--edge);
+  border-radius: 0;
+  background: var(--card);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+}
+.desk .deskDrawer > .row,
+.sessionTools > .row:first-child {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+.desk .deskDrawer > .settings {
+  height: auto;
+}
+.desk .deskDrawer > form.settings .launch {
+  position: sticky;
+  bottom: 0;
+}
+.desk .deskDrawer .journal {
+  background: none;
+  padding: 0;
+}
+.desk .deskDrawer .journal > div {
+  max-height: none;
+  overflow: visible;
+}
+.desk .deskDrawer .journal time {
+  font-size: 12px;
+}
+.desk .deskDrawer .journal > div > div {
+  font-size: 15px;
+  padding: 12px 0;
+}
+.desk[data-compact] :is(.box, .reference) {
+  padding: 7px;
+}
+.desk[data-compact] .consoleGrid,
+.desk[data-compact] .central {
+  gap: 6px;
+}
+.desk[data-compact] .person .identity {
+  padding: 3px 6px;
+}
+.desk[data-compact] .identity :is(strong, small) {
+  display: inline;
+  margin-right: 5px;
+}
+.desk[data-compact] .decisions {
+  padding: 6px;
+}
+.desk[data-compact] .people {
+  gap: 3px;
+}
+.desk[data-compact] .localKeys button {
+  padding: 3px 6px;
+}
+@media (max-width: 1150px) {
+  .desk.inGame .decisions kbd {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  .desk .compactTabs {
+    display: flex;
+  }
+  .desk.inGame .decisions[data-judging] strong {
+    font-size: 15px;
+    justify-content: center;
+    width: 100%;
+  }
+  .desk.inGame .decisions[data-judging] {
+    gap: 6px;
+  }
+  .desk.inGame .decisions :is(.yes, .no) {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .desk .deskbar [data-a="mute"] span,
+  .deskTools > button span {
+    display: none;
+  }
+  .desk.inGame .decisions[data-judging] button:not(.yes, .no) {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .desk .central .skipIntro {
+    font-size: 12px;
+    padding: 5px;
+    bottom: 9px;
+    left: 8px;
+  }
+}
+@media (max-width: 600px) {
+  body:has(.desk) header :is(#theme, #sound) {
+    font-size: 0;
+    gap: 0;
+  }
+  body:has(.desk) header :is(#theme, #sound) svg {
+    width: 16px;
+    height: 16px;
+  }
+  .desk.inGame .decisions[data-judging] {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    padding: 6px;
+  }
+  .desk.inGame .decisions[data-judging] strong {
+    grid-column: 1/-1;
+  }
+  .desk.inGame .decisions[data-judging] :is(.yes, .no) {
+    grid-column: span 3;
+  }
+  .desk.inGame .decisions[data-judging] button:not(.yes, .no) {
+    grid-column: span 2;
+    line-height: 1.15;
+    min-height: 36px;
+  }
+  .desk .deskbar .group {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk .deskDrawer[open],
+  .sessionTools[open] {
+    animation: deskDrawerIn 0.16s ease-out;
+  }
+  .scoreLoss,
+  .scoreGain {
+    animation: deskDelta 0.2s ease-out;
+  }
+}
+@keyframes deskDrawerIn {
+  from {
+    transform: translateX(18px);
+    opacity: 0.5;
+  }
+}
+@keyframes deskDelta {
+  from {
+    transform: translateY(3px);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk .track div {
+    transition: none;
+  }
+  .desk button:active {
+    transform: none;
+  }
+}
+
+.desk.inGame .decisions button.yes {
+  background: #78e6b2;
+  color: #082b23;
+}
+.desk.inGame .decisions button.no {
+  background: #ff968a;
+  color: #411414;
+}
+.desk .consoleGrid .reference h3 + div:not(:has(small)) {
+  font-size: clamp(22px, 2.15vw, 36px);
+  color: var(--tone);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+}
+@media (min-width: 1281px) and (max-width: 1550px) {
+  #root:has(.desk.inGame) header :is(#theme, #sound) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+.desk.inGame .decisions button {
+  transition-property: border-color, transform;
+}
+@media (max-width: 600px) {
+  .desk.inGame
+    .deskbar
+    .group
+    :is(.link, [data-a="undo"], [title="Правила игры"]) {
+    font-size: 0;
+    gap: 0;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .desk.inGame .deskbar .group button {
+    min-height: 32px;
+  }
+}
+
+@media (min-width: 951px) {
+  .desk .people:has(.person:nth-of-type(14)) {
+    gap: 3px;
+  }
+  .desk .people:has(.person:nth-of-type(14)) .person .identity {
+    padding-block: 2px;
+  }
+}
