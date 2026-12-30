@@ -456,3 +456,48 @@ body dialog.sessionTools {
     padding-block: 2px;
   }
 }
+
+.desk .prep .settings {
+  height: auto;
+  min-height: 100%;
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+@media (min-width: 951px) and (pointer: fine) {
+  .desk .people:has(.person:nth-of-type(12)) .person .identity {
+    min-height: 29px;
+    grid-template-columns: 21px minmax(0, 1fr) auto auto;
+    padding: 2px 5px;
+  }
+  .desk .people:has(.person:nth-of-type(12)) .identity > span:nth-child(2) {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .desk .people:has(.person:nth-of-type(12)) .identity strong {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+  .desk .people:has(.person:nth-of-type(12)) .identity small {
+    white-space: nowrap;
+    max-width: 54%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .desk .people:has(.person:nth-of-type(12)) .identity svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (min-width: 951px) and (max-height: 820px) {
+  .desk .prep:has(.person:nth-of-type(12)) #qr {
+    width: min(17dvh, 26%, 165px);
+  }
+  .desk .prep:has(.person:nth-of-type(12)) .people > small {
+    font-size: 12px;
+  }
+}

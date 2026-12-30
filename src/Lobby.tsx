@@ -1,3 +1,4 @@
+import { shortName } from "./shortName";
 import { useEffect, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 import { ArrowRight, Eye } from "lucide-react";
@@ -381,7 +382,8 @@ export function Lobby({ s }: { s: View }) {
         <div className="roster">
           {s.players.map((v) => (
             <div key={v.name} title={v.name}>
-              №{v.seat} · {v.name} {v.confirmed || v.local ? "✓" : ""}
+              №{v.seat} · {s.players.length > 6 ? shortName(v.name, 8) : v.name}{" "}
+              {v.confirmed || v.local ? "✓" : ""}
             </div>
           ))}
         </div>

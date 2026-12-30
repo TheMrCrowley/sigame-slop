@@ -1,3 +1,4 @@
+import { shortName } from "./shortName";
 import { useEffect, useRef, useState } from "react";
 import {
   Maximize,
@@ -194,7 +195,7 @@ function Reference({ s }: { s: View }) {
     </div>
   );
 }
-function Decisions({ s, now }: Props) {
+function Decisions({ s, now, locate }: Props & { locate: () => void }) {
   if (s.stage === "board") return null;
   const live = s.stage === "play",
     responding = live && !s.final && s.turn != null;
@@ -206,13 +207,7 @@ function Decisions({ s, now }: Props) {
             <button
               className="locatePlayer"
               title="Перейти к отвечающему"
-              onClick={() =>
-                document
-                  .querySelector<HTMLButtonElement>(
-                    ".rail [data-responding] .identity",
-                  )
-                  ?.focus()
-              }
+              onClick={locate}
             >
               Отвечает №{s.players[s.turn!].seat} · {s.players[s.turn!].name}
             </button>
@@ -811,7 +806,7 @@ export function Host({ s }: { s: View }) {
                                   disabled={s.waiting || (v.lock || 0) > now}
                                   onClick={() => act("buzz", i)}
                                 >
-                                  {i + 1} · {v.name}
+                                  {i + 1} · {shortName(v.name, 7)}
                                 </button>
                               ),
                           )}
@@ -872,7 +867,23 @@ export function Host({ s }: { s: View }) {
               </div>
             </div>
           </div>
-          {!s.paused && <Decisions s={s} now={now} />}
+          {!s.paused && (
+            <Decisions
+              s={s}
+              now={now}
+              locate={() => {
+                fold(false);
+                if (matchMedia("(max-width:950px)").matches) tab("players");
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      ".rail [data-responding] .identity",
+                    )
+                    ?.focus(),
+                );
+              }}
+            />
+          )}
         </>
       )}
     </div>

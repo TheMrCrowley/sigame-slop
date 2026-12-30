@@ -63,8 +63,8 @@ dialog::backdrop {
   margin: 0;
 }
 .tv-full .shared .roster:has(> div:nth-child(11)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1vh;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6vh;
 }
 .tv-full .shared .roster:has(> div:nth-child(11)) > div {
   font-size: clamp(14px, min(1.45vw, 2.65vh), 40px);
@@ -142,4 +142,24 @@ dialog button[aria-label="Закрыть"] {
 .desk .box .box {
   border: 0;
   background: transparent;
+}
+
+/* A TV window can stay windowed when the browser denies fullscreen. */
+@media (min-width: 951px) {
+  body:not(.tv-full) main:has(> .shared .scan) {
+    padding: 1.6vh 0;
+  }
+  body:not(.tv-full) main > .shared:has(.scan) .panel {
+    padding: 2vh;
+    gap: 1vh;
+  }
+  body:not(.tv-full) main > .shared:has(.scan) :is(h1, h2, h3, p) {
+    margin: 0;
+  }
+  body:not(.tv-full) main > .shared:has(.scan) h1 {
+    font-size: min(6vw, 9vh);
+  }
+  body:not(.tv-full) main > .shared .scan #qr {
+    width: min(100%, 51vh);
+  }
 }

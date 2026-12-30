@@ -1,3 +1,4 @@
+import { shortName } from "./shortName";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { SlidersHorizontal, X, Trophy, Medal, Gift, Gavel } from "lucide-react";
 import { Board, Final, Parts, Special } from "./Game";
@@ -545,9 +546,7 @@ export function Television({ s }: { s: View }) {
                 )}
                 <span title={v.name}>
                   №{v.seat}{" "}
-                  {s.players.length > 6 && v.name.length > 9
-                    ? v.name.slice(0, 3) + "…" + v.name.slice(-3)
-                    : v.name}
+                  {s.players.length > 6 ? shortName(v.name, 7) : v.name}
                 </span>
               </span>
               <b key={v.score}>{v.score}</b>

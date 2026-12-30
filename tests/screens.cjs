@@ -107,6 +107,36 @@ async function scan(page) {
     return v && !v.paused && v.currentTime > 0;
   });
   assert(await tv.evaluate(() => document.querySelector("audio").paused));
+  await click(h, "reset");
+  await h.waitForSelector("#local");
+  await tv.setViewportSize({ width: 1280, height: 720 });
+  await tv.waitForSelector("header");
+  await w.setViewportSize({ width: 320, height: 640 });
+  for (let i = 1; i < 16; i++) {
+    const name = "Александра Сергеевна " + i;
+    await h.fill("#local", name);
+    await click(h, "add");
+    await h.getByTitle(name, { exact: true }).waitFor();
+  }
+  for (const page of [tv, w]) {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator(".roster div").nth(15).waitFor();
+    for (const blue of [false, true]) {
+      await page.evaluate(
+        (value) => document.body.classList.toggle("tv", value),
+        blue,
+      );
+      assert(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollHeight <= innerHeight + 1 &&
+            document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      const names = await page.locator(".roster div").allTextContents();
+      assert.equal(new Set(names.map((n) => n.split(" ")[0])).size, 16);
+    }
+  }
   console.log("QR, screen, observer, reconnect, score, WAV and WebM OK");
 })()
   .catch((e) => {

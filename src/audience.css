@@ -1215,3 +1215,38 @@ main > .audience.playing:has(.gameViewport:not([hidden])) {
 main > .audience:has(> nav) {
   padding-bottom: calc(58px + env(safe-area-inset-bottom));
 }
+
+.shared .roster:has(> div:nth-child(10)) > div {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 951px) {
+  .shared .roster:has(> div:nth-child(10)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65vh;
+  }
+  .shared .roster:has(> div:nth-child(10)) > div {
+    padding: 0.68vh 0.6vw;
+    font-size: clamp(15px, 1.35vw, 32px);
+  }
+}
+@media (max-width: 360px) {
+  .compact .cast {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+
+.compact .shortLabel {
+  display: none;
+}
+@media (max-width: 370px) {
+  .compact .shortLabel {
+    display: inline;
+  }
+  .compact .observerLabel {
+    display: none;
+  }
+}

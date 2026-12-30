@@ -1,3 +1,4 @@
+import { shortName } from "./shortName";
 import { useEffect, useState } from "react";
 import { Standings, Pad, Outcome } from "./Audience";
 import { screen } from "./store";
@@ -67,31 +68,33 @@ export function Board({ s }: Props) {
         (rows.length > 4 || rows.some((r) => r.indices.length > 5))));
   return (
     <>
-      <div className="boardHint">
-        <b>
-          {final
-            ? "Тему финала выбирает ведущий"
-            : mine
-              ? tiles && picked === null
-                ? "Ваш ход — выберите тему"
-                : "Ваш ход — выберите вопрос"
-              : "Выбирает " + (turn?.name || "ведущий")}
-        </b>
-        {adaptable && (
-          <button
-            className="layoutButton"
-            onClick={() => {
-              if (tiles && picked !== null) pick(null);
-              else {
-                change(tiles ? "grid" : "tiles");
-                pick(null);
-              }
-            }}
-          >
-            {tiles ? (picked === null ? "Сетка" : "← Темы") : "Темы"}
-          </button>
-        )}
-      </div>
+      {(!screen || final) && (
+        <div className="boardHint">
+          <b>
+            {final
+              ? "Тему финала выбирает ведущий"
+              : mine
+                ? tiles && picked === null
+                  ? "Ваш ход — выберите тему"
+                  : "Ваш ход — выберите вопрос"
+                : "Выбирает " + (turn?.name || "ведущий")}
+          </b>
+          {adaptable && (
+            <button
+              className="layoutButton"
+              onClick={() => {
+                if (tiles && picked !== null) pick(null);
+                else {
+                  change(tiles ? "grid" : "tiles");
+                  pick(null);
+                }
+              }}
+            >
+              {tiles ? (picked === null ? "Сетка" : "← Темы") : "Темы"}
+            </button>
+          )}
+        </div>
+      )}
       {tiles && picked === null ? (
         <div className="themeTiles">
           {rows.map((row, k) => {
@@ -643,7 +646,7 @@ function Scores({ s, now }: Props & { now: number }) {
           key={i}
         >
           <span title={v.name}>
-            №{v.seat} · {v.name}
+            №{v.seat} · {s.players.length > 6 ? shortName(v.name) : v.name}
           </span>
           {v.me ? " · вы" : ""}
           <b>

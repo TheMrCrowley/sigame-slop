@@ -1,3 +1,4 @@
+import { shortName } from "./shortName";
 import { useState, useRef } from "react";
 import {
   Check,
@@ -514,7 +515,9 @@ export function SettingsButton({ s }: { s: View }) {
       >
         <div className="row">
           <h2>Настройки игры</h2>
-          <button onClick={() => ref.current?.close()}>Закрыть</button>
+          <button aria-label="Закрыть" onClick={() => ref.current?.close()}>
+            ×
+          </button>
         </div>
         {open && <RulesForm s={s} close={() => ref.current?.close()} />}
       </dialog>
@@ -655,14 +658,21 @@ export function Players({ s, now }: { s: View; now: number }) {
             }}
           >
             <button
+              title={v.name + " · " + status}
               className="identity"
               aria-expanded={menu === i}
               onClick={() => select(menu === i ? null : i)}
             >
-              <span className="badge">{lobby ? <GripVertical /> : i + 1}</span>
+              <span
+                className="badge"
+                title={lobby ? "Изменить порядок" : "Клавиша " + (i + 1)}
+              >
+                {lobby ? <GripVertical /> : i + 1}
+              </span>
               <span>
                 <strong title={v.name}>
-                  №{v.seat} · {v.name}
+                  {(lobby || v.seat !== i + 1) && "№" + v.seat + " · "}
+                  {s.players.length >= 10 ? shortName(v.name, 10) : v.name}
                 </strong>
                 <small>
                   {status}

@@ -412,7 +412,14 @@ export function Audience({
           >
             <i className={online ? "connected" : ""} />
             <strong>
-              {me ? "№" + me.seat + " · " + me.name : "Режим наблюдателя"}
+              {me ? (
+                "№" + me.seat + " · " + me.name
+              ) : (
+                <>
+                  <span className="observerLabel">Режим наблюдателя</span>
+                  <span className="shortLabel">Зритель</span>
+                </>
+              )}
             </strong>
             {me && (
               <b>
