@@ -1,7 +1,17 @@
-import { useEffectEvent, useEffect, useState } from "react";
-import { Play, Pause, RotateCcw, Expand, Volume2 } from "lucide-react";
+import { useEffectEvent, useEffect, useState, useRef } from "react";
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Expand,
+  Volume2,
+  Square,
+  SkipBack,
+  SkipForward,
+} from "lucide-react";
 import { act, screen, useGame, notifyTV, audio, code } from "./store";
 import "./host.css";
+import "./mediaDesk.css";
 import type { Playback, View } from "./model";
 
 function position(m: Playback, now: number) {
@@ -65,13 +75,17 @@ export function Projection({ s }: { s: View }) {
     if (!target) return;
     let disposed = false,
       status = "Загрузка";
-    const send = () =>
+    const send = () => {
+      target.dispatchEvent(
+        new CustomEvent("projectionstatus", { detail: status }),
+      );
       notifyTV("projection", {
         id: s.questionId,
         index: m.index,
         status,
         time: target instanceof HTMLMediaElement ? target.currentTime : 0,
       });
+    };
     const report = (value: string) => {
       if (!disposed) {
         status = value;
@@ -90,6 +104,7 @@ export function Projection({ s }: { s: View }) {
     target.addEventListener("error", fail, options);
     let stop: (() => void) | undefined;
     if (target instanceof HTMLMediaElement) {
+      target.preload = "auto";
       target.muted = !!s.quiet;
       target.volume = m.volume;
       target.addEventListener(
@@ -140,7 +155,12 @@ export function Projection({ s }: { s: View }) {
           ...options,
           once: true,
         });
-      stop = drawWave(target);
+      if (
+        !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        m.playing &&
+        !s.paused
+      )
+        stop = drawWave(target);
     } else if (target.complete) {
       if (target.naturalWidth) report("Показ");
       else fail();
@@ -201,6 +221,8 @@ export function Remote({ s, now }: { s: View; now: number }) {
     ...(s.question?.front || []),
     ...(s.stage === "answer" ? s.question?.back || [] : []),
   ];
+  const busy = useRef(false),
+    [pending, setPending] = useState(false);
   const reports = useGame((x) => x.reports);
   const current = s.playback;
   const stopFailedProbe = useEffectEvent(() => {
@@ -249,187 +271,295 @@ export function Remote({ s, now }: { s: View; now: number }) {
     zoom: false,
   };
   const i = parts[m.index]?.url ? m.index : available[0].i;
+  const track = available.findIndex((a) => a.i === m.index);
   const image = parts[i].type === "image";
-  const element = [
-    ...document.querySelectorAll<HTMLMediaElement>(".desk audio,.desk video"),
-  ].find((e) => e.src.endsWith("id=" + parts[i].url));
-  const length = m.length || element?.duration || 0;
-  const pos = position(m, now),
+  const length = m.length || 0;
+  const pos = Math.min(position(m, now), length || Infinity),
     ended = length > 0 && pos >= length;
-  const send = (patch: Partial<Playback>) =>
-    act("media", { ...m, index: i, position: pos, ...patch });
-  const jump = (index: number) =>
-    send({ index, playing: false, position: 0, zoom: false, panX: 0, panY: 0 });
+  const send = async (patch: Partial<Playback>) => {
+    if (busy.current || !online || s.paused) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      await act("media", { ...m, index: i, position: pos, ...patch });
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  };
+  const jump = (index: number, both = m.both) =>
+    send({
+      index,
+      playing: false,
+      position: 0,
+      zoom: false,
+      panX: 0,
+      panY: 0,
+      both,
+    });
   const feedback = Object.values(reports || {}).filter(
     (d) =>
       d.id === s.questionId &&
       d.index === m.index &&
       Date.now() - d.stamp < 4500,
   );
-  const track = available.findIndex((a) => a.i === i);
+  const firstAnswer = s.question?.front.length || 0;
   return (
-    <div className="remote">
-      <div className="feedback">
-        {feedback.map((d, k) => (
-          <span key={d.key}>
-            Экран {k + 1} · {d.status} {Math.floor(d.time)} с{" "}
-          </span>
-        ))}
-        {!feedback.length && "Нет подтверждения с табло"}
-      </div>
-      {s.stage === "answer" && (
-        <>
-          <button onClick={() => send({ both: !m.both, index: m.index })}>
-            {m.both ? "Раздельно" : "Показать вместе"}
+    <fieldset
+      className="remote airDesk"
+      disabled={pending || !online || !!s.paused}
+      aria-label="Управление медиа на табло"
+      aria-busy={pending}
+    >
+      <div className="airQueue">
+        <strong>В эфире</strong>
+        {available.length > 1 && (
+          <button
+            title="Предыдущий файл"
+            aria-label="Предыдущий файл"
+            disabled={track <= 0}
+            onClick={() => jump(available[track - 1].i)}
+          >
+            <SkipBack />
           </button>
-          {["Вопрос", "Ответ"].map((name, k) => {
-            const a = available.find(
-              (a) => Number(a.i >= (s.question?.front.length || 0)) === k,
-            );
-            return a || k === 1 ? (
+        )}
+        <select
+          aria-label="Файл на табло"
+          value={m.index}
+          onChange={(e) => jump(+e.target.value)}
+        >
+          {track < 0 && (
+            <option value="-1" disabled>
+              Ответ без медиа
+            </option>
+          )}
+          {available.map(({ v, i }, k) => (
+            <option key={i} value={i}>
+              {k + 1}/{available.length} ·{" "}
+              {i >= firstAnswer ? "Ответ" : "Вопрос"} ·{" "}
+              {v.type === "image"
+                ? "Фото"
+                : v.type === "video"
+                  ? "Видео"
+                  : "Аудио"}
+            </option>
+          ))}
+        </select>
+        {available.length > 1 && (
+          <button
+            title="Следующий файл"
+            aria-label="Следующий файл"
+            disabled={track >= available.length - 1}
+            onClick={() => jump(available[track + 1].i)}
+          >
+            <SkipForward />
+          </button>
+        )}
+        {s.stage === "answer" && (
+          <>
+            {["Вопрос", "Ответ"].map((name, k) => {
+              const item = available.find(
+                (a) => Number(a.i >= firstAnswer) === k,
+              );
+              return item || k === 1 ? (
+                <button key={name} onClick={() => jump(item?.i ?? -1, false)}>
+                  {name}
+                </button>
+              ) : null;
+            })}
+            <button
+              aria-pressed={!!m.both}
+              onClick={() => send({ both: !m.both, index: m.index })}
+            >
+              {m.both ? "Раздельно" : "Показать вместе"}
+            </button>
+          </>
+        )}
+      </div>
+      {track >= 0 && (
+        <div className="airTransport">
+          {!image && (
+            <>
               <button
-                key={name}
+                data-a="playback"
+                title="Пуск или пауза"
+                aria-label={
+                  m.playing && !ended ? "Пауза на табло" : "Запустить на табло"
+                }
                 onClick={() =>
                   send({
-                    index: a?.i ?? -1,
-                    playing: false,
-                    position: 0,
-                    zoom: false,
-                    both: false,
+                    playing: ended || !m.playing,
+                    position: ended ? 0 : pos,
                   })
                 }
               >
-                {name}
+                {m.playing && !ended ? <Pause /> : <Play />}
               </button>
-            ) : null;
-          })}
-        </>
-      )}
-      <button
-        title="Предыдущий файл"
-        disabled={track <= 0}
-        onClick={() => jump(available[track - 1].i)}
-      >
-        ←
-      </button>
-      <button
-        title="Следующий файл"
-        disabled={track >= available.length - 1}
-        onClick={() => jump(available[track + 1].i)}
-      >
-        →
-      </button>
-      <button
-        onClick={() => send({ playing: false, position: 0, zoom: false })}
-      >
-        Стоп
-      </button>
-      {image && m.zoom && (
-        <>
-          {[
-            [-20, 0, "←"],
-            [20, 0, "→"],
-            [0, -20, "↑"],
-            [0, 20, "↓"],
-          ].map(([x, y, label]) => (
+              <button
+                title="С начала"
+                aria-label="С начала"
+                onClick={() => send({ position: 0, playing: true })}
+              >
+                <RotateCcw />
+              </button>
+              <button
+                title="Стоп"
+                aria-label="Стоп"
+                onClick={() =>
+                  send({ playing: false, position: 0, zoom: false })
+                }
+              >
+                <Square />
+              </button>
+              <button
+                aria-label="Назад на 5 секунд"
+                onClick={() => send({ position: Math.max(0, pos - 5) })}
+              >
+                −5
+              </button>
+              <Scrub
+                key={i}
+                label="Перемотка"
+                max={length || Math.max(60, pos)}
+                step={0.1}
+                value={pos}
+                commit={(position) => send({ position })}
+              />
+              <button
+                aria-label="Вперёд на 5 секунд"
+                onClick={() =>
+                  send({ position: Math.min(length || Infinity, pos + 5) })
+                }
+              >
+                +5
+              </button>
+              <output>
+                {formatTime(pos)} / {length ? formatTime(length) : "–:––"}
+              </output>
+              <span className="airVolume">
+                <Volume2 aria-hidden="true" />
+                <Scrub
+                  label="Громкость"
+                  max={1}
+                  step={0.05}
+                  value={m.volume}
+                  commit={(volume) => send({ volume })}
+                />
+              </span>
+            </>
+          )}
+          {(image || parts[i].type === "video") && (
             <button
-              key={label}
-              onClick={() =>
-                send({
-                  panX: (m.panX || 0) + Number(x),
-                  panY: (m.panY || 0) + Number(y),
-                })
-              }
+              className={m.zoom ? "chosen" : ""}
+              title={m.zoom ? "Вернуть обычный размер" : "Увеличить на табло"}
+              aria-pressed={m.zoom}
+              onClick={() => send({ zoom: !m.zoom, panX: 0, panY: 0 })}
             >
-              {label}
+              <Expand />
+              {image && (m.zoom ? "Обычный размер" : "Увеличить")}
             </button>
-          ))}
-        </>
+          )}
+          {image &&
+            m.zoom &&
+            (
+              [
+                [-20, 0, "←"],
+                [20, 0, "→"],
+                [0, -20, "↑"],
+                [0, 20, "↓"],
+              ] as const
+            ).map(([x, y, label]) => (
+              <button
+                key={label}
+                onClick={() =>
+                  send({ panX: (m.panX || 0) + x, panY: (m.panY || 0) + y })
+                }
+              >
+                {label}
+              </button>
+            ))}
+        </div>
       )}
+      <div className="feedback">
+        {pending && "Отправка…"}
+        {!online
+          ? "Нет связи с сервером"
+          : track < 0
+            ? "На табло ответ без медиа"
+            : feedback.length
+              ? feedback.map((d, k) => (
+                  <span key={d.key}>
+                    Экран {k + 1} ·{" "}
+                    {d.status === "Пауза" &&
+                    !m.playing &&
+                    !m.position &&
+                    !s.paused &&
+                    s.turn == null
+                      ? "Готово к запуску"
+                      : d.status}
+                    {!image && " · " + formatTime(d.time)}
+                  </span>
+                ))
+              : "Нет подтверждения с табло"}
+      </div>
+    </fieldset>
+  );
+}
 
-      <strong>Табло</strong>
-      <select
-        aria-label="Файл на табло"
-        value={i}
-        onChange={(e) =>
-          send({
-            index: +e.target.value,
-            position: 0,
-            playing: false,
-            zoom: false,
-          })
-        }
-      >
-        {available.map(({ v, i }) => (
-          <option key={i} value={i}>
-            {i >= (s.question?.front.length || 0) ? "Ответ · " : "Вопрос · "}
-            {v.type === "image"
-              ? "Изображение"
-              : v.type === "video"
-                ? "Видео"
-                : "Аудио"}{" "}
-            · {i + 1}
-          </option>
-        ))}
-      </select>
-      {!image && (
-        <>
-          <button
-            data-a="playback"
-            title="Пуск или пауза"
-            onClick={() =>
-              send({ playing: ended || !m.playing, position: ended ? 0 : pos })
-            }
-          >
-            {m.playing && !ended ? <Pause /> : <Play />}
-          </button>
-          <button
-            title="С начала"
-            onClick={() => send({ position: 0, playing: true })}
-          >
-            <RotateCcw />
-          </button>
-          <button onClick={() => send({ position: Math.max(0, pos - 5) })}>
-            −5
-          </button>
-          <input
-            aria-label="Перемотка"
-            type="range"
-            min={0}
-            max={Number.isFinite(length) && length ? length : Math.max(60, pos)}
-            step=".1"
-            value={pos}
-            onChange={(e) => send({ position: +e.target.value })}
-          />
-          <span>{Math.floor(Math.min(pos, length || pos))} с</span>
-          <button
-            onClick={() =>
-              send({ position: Math.min(length || Infinity, pos + 5) })
-            }
-          >
-            +5
-          </button>
-          <Volume2 />
-          <input
-            aria-label="Громкость"
-            type="range"
-            min="0"
-            max="1"
-            step=".05"
-            value={m.volume}
-            onChange={(e) => send({ volume: +e.target.value })}
-          />
-        </>
-      )}
-      {(image || parts[i].type === "video") && (
-        <button
-          className={m.zoom ? "chosen" : ""}
-          title={m.zoom ? "Вернуть обычный размер" : "Увеличить на табло"}
-          onClick={() => send({ zoom: !m.zoom, panX: 0, panY: 0 })}
-        >
-          <Expand />
-        </button>
-      )}
-    </div>
+function formatTime(seconds: number) {
+  return (
+    Math.floor(seconds / 60) +
+    ":" +
+    String(Math.floor(seconds % 60)).padStart(2, "0")
+  );
+}
+
+function Scrub({
+  label,
+  max,
+  step,
+  value,
+  commit,
+}: {
+  label: string;
+  max: number;
+  step: number;
+  value: number;
+  commit: (value: number) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState<number>();
+  const dragging = useRef(false);
+  return (
+    <input
+      type="range"
+      min={0}
+      max={max}
+      step={step}
+      value={draft ?? value}
+      aria-label={label}
+      aria-valuetext={
+        max === 1 && step === 0.05
+          ? Math.round((draft ?? value) * 100) + "%"
+          : formatTime(draft ?? value)
+      }
+      onPointerDown={(e) => {
+        dragging.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onLostPointerCapture={(e) => {
+        if (!dragging.current) return;
+        dragging.current = false;
+        if (draft != null) void commit(+e.currentTarget.value);
+        setDraft(undefined);
+      }}
+      onPointerCancel={() => {
+        dragging.current = false;
+        setDraft(undefined);
+      }}
+      onChange={(e) => {
+        if (dragging.current) setDraft(+e.target.value);
+        else void commit(+e.target.value);
+      }}
+    />
   );
 }

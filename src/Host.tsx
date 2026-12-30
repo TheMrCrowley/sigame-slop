@@ -36,6 +36,29 @@ import { Results } from "./Results";
 import { SessionTools } from "./SessionTools";
 import { createPortal } from "react-dom";
 
+function HostParts({ items, point }: React.ComponentProps<typeof Parts>) {
+  const local = items.filter((p) => p.url && p.type !== "image");
+  if (!local.length) return <Parts items={items} point={point} />;
+  return (
+    <>
+      <Parts items={items.filter((p) => !local.includes(p))} point={point} />
+      <details
+        className="localPreview"
+        key={local.map((p) => p.url).join("/")}
+        onToggle={(e) => {
+          if (!e.currentTarget.open)
+            e.currentTarget
+              .querySelectorAll<HTMLMediaElement>("audio,video")
+              .forEach((el) => el.pause());
+        }}
+      >
+        <summary>Предпросмотр на этом устройстве · {local.length}</summary>
+        <Parts items={local} />
+      </details>
+    </>
+  );
+}
+
 type Props = { s: View; now: number };
 function Clock({ s, now }: Props) {
   const reading =
@@ -147,14 +170,14 @@ function Reference({ s }: { s: View }) {
           {q.answers.length > 1 && (
             <p>Также принимается · {q.answers.slice(1).join(" / ")}</p>
           )}
-          <Parts
+          <HostParts
             items={q.back.filter(
               (v) => v.ref || !q.answers?.includes(v.s || ""),
             )}
           />
         </>
       ) : (
-        <Parts items={q.back} />
+        <HostParts items={q.back} />
       )}
       {q.comment && (
         <div>
@@ -765,7 +788,7 @@ export function Host({ s }: { s: View }) {
                         <p>Принимаем ставки. Вопрос пока виден только вам.</p>
                       )}
                       <div id="front" key={s.questionId}>
-                        <Parts items={q.front} point={q.point} />
+                        <HostParts items={q.front} point={q.point} />
                       </div>
                       {blocked && (
                         <div role="status" className="screenIssue">

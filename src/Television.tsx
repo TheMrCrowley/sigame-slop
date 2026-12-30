@@ -134,7 +134,7 @@ export function Television({ s }: { s: View }) {
     last = useRef(s.roundIndex);
   const cells = useRef(new Map<string, string>());
   const [origin, setOrigin] = useState("center");
-  const [buffering, setBuffering] = useState(false);
+  const [fileStatus, setFileStatus] = useState("Загрузка");
   useEffect(() => {
     const skip = () => setIntro(false);
     window.addEventListener("skipIntro", skip);
@@ -161,27 +161,22 @@ export function Television({ s }: { s: View }) {
         cells.current.get(s.question.theme + " · " + s.cost) ?? "center",
       );
   }, [s.stage, s.roundIndex, s.pending, s.question?.theme, s.cost]);
-  useEffect(() => {
-    setBuffering(false);
-    const el = document.querySelector<HTMLMediaElement>(
+  useLayoutEffect(() => {
+    const files = document.querySelectorAll<HTMLMediaElement>(
+      ".broadcast :is(.liveFile,.standby) :is(audio,video)",
+    );
+    for (const file of files)
+      file.preload = file.closest(".liveFile") ? "auto" : "metadata";
+    const active = document.querySelector<HTMLMediaElement>(
       ".broadcast .liveFile :is(audio,video)",
     );
-    if (!el || !s.playback?.playing) return;
-    const c = new AbortController();
-    const update = () =>
-      setBuffering(el.readyState < 3 && !el.ended && !el.error);
-    for (const ev of [
-      "waiting",
-      "playing",
-      "canplay",
-      "error",
-      "ended",
-      "loadeddata",
-    ])
-      el.addEventListener(ev, update, { signal: c.signal });
-    update();
-    return () => c.abort();
-  }, [s.questionId, s.playback?.index, s.playback?.playing, s.stage]);
+    if (!active) return;
+    setFileStatus("Загрузка");
+    const update = (event: Event) =>
+      setFileStatus((event as CustomEvent<string>).detail);
+    active.addEventListener("projectionstatus", update);
+    return () => active.removeEventListener("projectionstatus", update);
+  }, [s.questionId, s.playback?.index, s.playback?.both, s.stage]);
   const now = s.paused || Date.now() + offset,
     q = s.question,
     m = s.playback,
@@ -397,24 +392,39 @@ export function Television({ s }: { s: View }) {
                   </div>
                 )}
                 {active?.url && active.type !== "image" && (
-                  <div className="airTrack">
+                  <div
+                    className="airTrack"
+                    data-kind={active.type}
+                    data-state={fileStatus}
+                  >
                     {active.type !== "video" && (
-                      <canvas className="wave" width="840" height="112" />
+                      <canvas
+                        className="wave"
+                        width="840"
+                        height="112"
+                        aria-hidden="true"
+                      />
                     )}
-                    <div>
-                      {buffering && !s.paused
-                        ? "Загрузка…"
-                        : s.paused || !m?.playing
-                          ? m?.length && pos >= m.length
-                            ? "Завершено"
-                            : "Пауза"
-                          : s.quiet
-                            ? "Без звука"
-                            : "Воспроизведение"}
-                      &#x3000;{clock(pos)} /{" "}
-                      {m?.length ? clock(m.length) : "–:––"}
+                    <div className="trackLine">
+                      <strong role="status">
+                        {fileStatus === "Пауза" &&
+                        !s.paused &&
+                        pos === 0 &&
+                        s.turn == null
+                          ? "Ожидаем запуска"
+                          : fileStatus === "Загрузка"
+                            ? "Загрузка…"
+                            : fileStatus}
+                      </strong>
+                      <span>
+                        {clock(pos)} / {m?.length ? clock(m.length) : "–:––"}
+                      </span>
                     </div>
-                    <progress value={pos} max={m?.length || Math.max(pos, 1)} />
+                    <progress
+                      aria-label="Воспроизведение"
+                      value={pos}
+                      max={m?.length || Math.max(pos, 1)}
+                    />
                   </div>
                 )}
               </div>

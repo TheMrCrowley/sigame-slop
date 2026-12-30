@@ -1,0 +1,114 @@
+.desk .localPreview {
+  text-align: left;
+  font-size: 15px;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.desk .localPreview summary {
+  color: var(--muted);
+  cursor: pointer;
+  padding: 8px 0;
+}
+.desk .localPreview :is(audio, video) {
+  display: block;
+  width: min(100%, 420px);
+  margin: 4px auto;
+}
+.desk .central .airDesk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-inline-size: 0;
+  border: none;
+  padding: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.airQueue,
+.airTransport,
+.airVolume {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.airQueue strong {
+  margin-right: 8px;
+  color: var(--tone);
+  font-size: 16px;
+}
+.desk .central .airQueue select {
+  max-width: 100%;
+  flex: 1 1 176px;
+  min-width: 0;
+}
+.desk .central .airDesk :is(button, select) {
+  min-height: 36px;
+  font-size: 14px;
+}
+.desk .central .airDesk button {
+  min-width: 36px;
+}
+.airDesk svg {
+  height: 16px;
+  width: 16px;
+}
+.desk .central .airDesk [data-a="playback"] {
+  background: var(--tone);
+  color: var(--bg);
+  border-color: var(--tone);
+  min-width: 44px;
+}
+.desk .central .airTransport > input[type="range"] {
+  flex: 1 1 80px;
+}
+.airTransport output {
+  margin-inline: 4px;
+}
+.airVolume {
+  flex-wrap: nowrap;
+  flex: 0 1 104px;
+}
+.airDesk input[type="range"] {
+  min-height: 32px;
+  cursor: pointer;
+}
+.broadcast .airStage .airTrack .trackLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.broadcast .airStage .airTrack:not([data-kind="video"]) {
+  width: min(80%, 1440px);
+  font-size: clamp(20px, 2.4vw, 60px);
+}
+.broadcast .airStage .airTrack .trackLine strong {
+  font-size: inherit;
+  color: var(--tone);
+  font-weight: 600;
+}
+.broadcast .airStage .airTrack[data-state="Ошибка"] strong,
+.broadcast .airStage .airTrack[data-state="Звук заблокирован"] strong {
+  color: #ffb888;
+}
+.broadcast .airStage:has(.liveFile audio) .airTrack .wave {
+  height: clamp(64px, 18dvh, 320px);
+  margin: 0 auto 12px;
+}
+.broadcast .airStage .airTrack:not([data-state="Играет"]) .wave {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .broadcast .airStage .airTrack .wave {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .desk .central .airDesk :is(button, select, input) {
+    min-height: 44px;
+  }
+}
