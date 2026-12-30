@@ -139,7 +139,7 @@
   animation: none;
 }
 @container (min-width:650px) {
-  .finishGrid:has(.awards) {
+  .finishGrid:has(.finishList + .awards) {
     grid-template-columns: 2fr 1fr;
   }
 }
@@ -179,5 +179,308 @@
   }
   .finish .awards small {
     font-size: 11px;
+  }
+}
+
+.finish {
+  font-variant-numeric: tabular-nums;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.finish .resultTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  z-index: 2;
+  min-width: 0;
+}
+.finish .resultTabs button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 12px;
+  color: var(--subtle);
+}
+.finish .resultTabs [aria-pressed="true"] {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.finish .saveScores {
+  margin-left: auto;
+}
+.rostrum.crowded {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 42%), 1fr));
+  gap: 8px;
+}
+.rostrum.crowded > div {
+  max-width: none;
+  min-height: 0;
+  height: auto;
+  padding: 8px;
+  align-self: stretch;
+  order: 0;
+}
+.rostrum.crowded strong {
+  font-size: clamp(14px, 1.6cqw, 26px);
+  white-space: normal;
+}
+.rostrum.crowded b {
+  font-size: clamp(18px, 2.4cqw, 36px);
+}
+.finish .awards > div {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: baseline;
+}
+.finish .awards b {
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+.finish .awards :is(span, details) {
+  grid-column: 1/-1;
+}
+.finish .awards summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.finish .awards:only-child {
+  padding: 0;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  background: none;
+}
+.finish .awards:only-child > div {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 12px;
+}
+.finish .awards:only-child small {
+  font-size: clamp(14px, 1.6cqw, 18px);
+}
+.finish .awards:only-child span {
+  font-weight: 600;
+  font-size: clamp(16px, 2cqw, 24px);
+}
+.accuracy {
+  text-align: left;
+}
+.accuracy h3 {
+  margin: 0 0 12px;
+}
+.accuracy > div {
+  display: grid;
+  align-items: baseline;
+  gap: 8px;
+  grid-template-columns: 1fr auto 5ch;
+  padding-bottom: 16px;
+}
+.accuracy span {
+  color: var(--subtle);
+}
+.accuracy b {
+  text-align: right;
+  color: var(--tone);
+}
+.accuracy > div > div {
+  background: var(--edge);
+  grid-column: 1/-1;
+  height: 8px;
+}
+.accuracy > div > div > div {
+  background: var(--tone);
+  height: 100%;
+}
+.broadcast .finish:has(.finishRow:nth-child(9)) .finishRow {
+  padding-block: 0.2em;
+}
+.broadcast .finish:has(.rostrum.crowded) .rostrum {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.broadcast .finish:has(.rostrum.crowded) .finishRow {
+  font-size: 1.55cqw;
+}
+@container (max-width:600px) {
+  .finish .saveScores span {
+    display: none;
+  }
+  .finish .resultTabs {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .finish .resultTabs button {
+    font-size: clamp(12px, 4cqw, 15px);
+    padding: 4px;
+  }
+  .finish .resultTabs .saveScores {
+    min-width: 40px;
+    margin-left: 0;
+  }
+  .finish .finishRow {
+    grid-template-columns: 5% minmax(0, 1fr) 12% 14% 12% 17%;
+    font-size: clamp(12px, 3.8cqw, 16px);
+  }
+  .finish .finishRow.legend {
+    font-size: clamp(10px, 3cqw, 14px);
+  }
+  .finish .rostrum:not(.crowded) > div {
+    height: auto;
+    min-height: 104px;
+  }
+  .finish .rostrum:not(.crowded) strong {
+    white-space: normal;
+  }
+  .finish .rostrum:not(.crowded):has(> div:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .finish .rostrum:has(> div:nth-child(4)) > div {
+    max-width: none;
+    order: 0;
+    align-self: stretch;
+  }
+}
+
+.finalEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.finalEntry label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  grid-column: 1/-1;
+  font-weight: 600;
+}
+.finalEntry label span {
+  white-space: nowrap;
+  color: var(--subtle);
+}
+.finalEntry input[type="number"] {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.finalEntry .stakes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.finalEntry .stakes button {
+  padding: 8px 4px;
+  min-height: 44px;
+}
+.finalEntry small {
+  grid-column: 1/-1;
+  min-height: 1.5em;
+  color: var(--tone);
+}
+.finalEntry small.entryError {
+  color: #ffb4a9;
+}
+.finalEntry.betEntry .stakes {
+  grid-column: 1/-1;
+  grid-row: 3;
+}
+.finalEntry button.sendEntry {
+  padding-inline: 12px;
+  min-height: 44px;
+}
+.desk .central form.finalEntry {
+  padding-block: 8px;
+  border-top: 1px solid var(--edge);
+  margin: 0;
+}
+.desk .central form.finalEntry small:empty {
+  display: none;
+}
+.desk .central .finalVerdict {
+  padding-block: 12px;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.finalVerdict strong {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.finalVerdict span {
+  flex-basis: 100px;
+}
+.gameViewport > div:has(.finalEntry),
+.gameViewport[data-stage="answer"] > div:has(.sealedBet) {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.gameViewport > div:has(.betEntry) .roundTitle,
+.gameViewport > div:has(.betEntry) .picked {
+  display: none;
+}
+.gameViewport > div:has(.betEntry) .stage {
+  flex: none;
+  margin-top: auto;
+  padding: 8px;
+  background: transparent;
+  border: none;
+}
+.gameViewport > div:has(.betEntry) .stage h3 {
+  margin: 4px 0;
+  font-size: clamp(18px, 5vw, 26px);
+}
+.gameViewport .betEntry {
+  width: min(100%, 400px);
+  align-self: center;
+  gap: 12px;
+  margin-bottom: auto;
+}
+.gameViewport .betEntry input[type="number"] {
+  text-align: center;
+  font-size: clamp(24px, 5dvh, 42px);
+  padding: 8px 12px;
+}
+.gameViewport .betEntry :is(input, .sendEntry, .stakes) {
+  grid-column: 1/-1;
+}
+.gameViewport .betEntry .sendEntry {
+  font-size: 18px;
+}
+.gameViewport .betEntry small {
+  text-align: center;
+  font-size: 15px;
+}
+.gameViewport .replyEntry label {
+  display: none;
+}
+.gameViewport .replyEntry {
+  gap: 4px;
+}
+.gameViewport .replyEntry input {
+  font-size: 16px;
+}
+.gameViewport > div:has(.replyEntry) .stage {
+  min-height: 80px;
+}
+.gameViewport .outOfFinal {
+  text-align: center;
+  color: var(--subtle);
+}
+@media (prefers-reduced-motion: reduce) {
+  .finish:not(.quietFinish) .rostrum > div,
+  .finalVerdict {
+    animation: none;
   }
 }

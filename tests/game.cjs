@@ -72,6 +72,8 @@ const server = require("child_process").spawn(
     await click(h, "advance");
     await h.getByText("Открытия").waitFor();
     await click(h, "pick");
+    await h.locator(".stakes button").first().click();
+    assert.equal(await h.inputValue("#entry0"), "25");
     await h.fill("#entry0", "20");
     await click(h, "wager");
     await h.waitForTimeout(300);
@@ -129,6 +131,12 @@ const server = require("child_process").spawn(
         "Новая игра видна без прокрутки",
       );
     }
+    await h.getByRole("button", { name: "Номинации" }).click();
+    await h.waitForSelector(".awards");
+    await h.getByRole("button", { name: "Статистика" }).click();
+    const download = h.waitForEvent("download");
+    await h.click(".saveScores");
+    assert.match((await download).suggestedFilename(), /\.csv$/);
     await click(h, "reset");
     await h.setInputFiles("#file", "tests/legacy.siq");
     await h.getByText("Legacy").waitFor();

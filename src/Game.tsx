@@ -279,9 +279,159 @@ export function Special({ s }: Props) {
     </>
   );
 }
-export function Final({ s, now }: Props & { now: number }) {
+type FinalProps = Props & { now: number };
+function FinalEntry({ s, now, i }: FinalProps & { i: number }) {
+  const player = s.players[i];
   const bet = s.stage === "bets";
-  if (s.stage === "answer")
+  const accepted = bet ? player.bet : player.reply;
+  const [draft, setDraft] = useState<string>();
+  const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
+  const online = useGame((store) => store.online);
+  const text = draft ?? String(accepted ?? "");
+  const pending = state === "pending";
+  const unchanged = accepted != null && text === String(accepted);
+  const value = bet ? Number(text) : text.trim();
+  const valid =
+    typeof value === "number"
+      ? Number.isInteger(value) && value >= 1 && value <= player.score
+      : !!value;
+  const locked = pending || !online || !!s.paused || (!bet && now >= s.until);
+  const disabled = locked || unchanged || !valid;
+  const invalid = !!text && !valid;
+  const message = !online
+    ? "Нет связи"
+    : pending
+      ? "Отправляем…"
+      : state === "failed"
+        ? "Не отправлено. Повторите попытку"
+        : invalid
+          ? bet
+            ? "Введите целое число от 1 до " + player.score
+            : "Введите ответ"
+          : accepted != null
+            ? bet
+              ? "Ставка принята · " + accepted
+              : "Ответ принят"
+            : "";
+  const change = (next: string) => {
+    setDraft(next);
+    setState("idle");
+  };
+  async function submit() {
+    if (disabled) return;
+    setState("pending");
+    const ok = await act(bet ? "wager" : "write", { i, value });
+    setState(ok ? "idle" : "failed");
+  }
+  return (
+    <form
+      className={"finalEntry " + (bet ? "betEntry" : "replyEntry")}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <label htmlFor={"entry" + i}>
+        {s.host ? player.name : bet ? "Ваша ставка" : "Ваш ответ"}
+        {bet && <span>из {player.score}</span>}
+      </label>
+      <input
+        id={"entry" + i}
+        aria-label={(bet ? "Ставка · " : "Ответ · ") + player.name}
+        aria-describedby={"receipt" + i}
+        aria-invalid={invalid}
+        name="entry"
+        type={bet ? "number" : "text"}
+        inputMode={bet ? "numeric" : "text"}
+        autoComplete="off"
+        placeholder={bet ? "1 – " + player.score : "Ваш ответ"}
+        min={bet ? 1 : undefined}
+        max={bet ? player.score : undefined}
+        maxLength={bet ? undefined : 300}
+        required
+        value={text}
+        readOnly={pending}
+        onChange={(event) => change(event.currentTarget.value)}
+      />
+      {bet && (
+        <div className="stakes" role="group" aria-label="Доля счёта">
+          {[25, 50, 75, 100].map((share) => {
+            const amount = Math.max(
+              1,
+              Math.floor((player.score * share) / 100),
+            );
+            return (
+              <button
+                key={share}
+                type="button"
+                disabled={locked}
+                title={"Ставка " + amount}
+                onClick={() => change(String(amount))}
+              >
+                {share === 100 ? "Все" : share + "%"}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <button
+        className={s.host ? "sendEntry" : "sendEntry hot"}
+        data-a={bet ? "wager" : "write"}
+        disabled={disabled}
+      >
+        {pending
+          ? "Отправляем…"
+          : unchanged
+            ? "Принято"
+            : accepted != null
+              ? "Изменить"
+              : bet
+                ? "Поставить"
+                : "Ответить"}
+      </button>
+      <small
+        role="status"
+        id={"receipt" + i}
+        className={invalid || state === "failed" || !online ? "entryError" : ""}
+      >
+        {message}
+      </small>
+    </form>
+  );
+}
+
+function Decision({ i, oral }: { i: number; oral: boolean }) {
+  const [busy, setBusy] = useState(false);
+  async function mark(ok: boolean) {
+    if (busy) return;
+    setBusy(true);
+    await act("mark", { i, ok });
+    setBusy(false);
+  }
+  return (
+    <>
+      <button
+        disabled={busy}
+        className={oral ? "" : "hot"}
+        data-a="right"
+        onClick={() => void mark(true)}
+      >
+        {oral ? "Зачесть устный ответ" : "Верно"}
+      </button>
+      <button
+        disabled={busy}
+        className="bad"
+        data-a="wrong"
+        onClick={() => void mark(false)}
+      >
+        {oral ? "Не зачесть" : "Ошибка"}
+      </button>
+    </>
+  );
+}
+
+export function Final({ s, now }: FinalProps) {
+  if (s.stage === "answer") {
     return (
       <>
         {s.players.map((v, i) =>
@@ -291,7 +441,11 @@ export function Final({ s, now }: Props & { now: number }) {
             </div>
           ) : (
             <div className="row finalVerdict" key={i + "-" + v.result}>
-              <strong>{v.name}</strong> <span>{v.reply || "Нет ответа"}</span>
+              <strong>{v.name}</strong>
+              <span>
+                {v.reply?.trim() ||
+                  (v.result === 1 ? "Устный ответ" : "Нет письменного ответа")}
+              </span>
               <b>
                 {v.result ? (v.result > 0 ? "+" : "−") : "Ставка "}
                 {v.bet}
@@ -300,66 +454,32 @@ export function Final({ s, now }: Props & { now: number }) {
                 ? v.result > 0
                   ? " ✓"
                   : " ×"
-                : s.host && (
-                    <>
-                      <button
-                        className="hot"
-                        data-a="right"
-                        onClick={() => act("mark", { i, ok: true })}
-                      >
-                        Верно
-                      </button>
-                      <button
-                        className="bad"
-                        data-a="wrong"
-                        onClick={() => act("mark", { i, ok: false })}
-                      >
-                        Ошибка
-                      </button>
-                    </>
-                  )}
+                : s.host && <Decision i={i} oral={!v.reply?.trim()} />}
             </div>
           ),
         )}
       </>
     );
+  }
+  if (!s.host && s.players.some((v) => v.me && v.score <= 0))
+    return (
+      <p className="outOfFinal">
+        Для участия в финале нужен положительный счёт
+      </p>
+    );
   return (
     <>
       {s.players.map((v, i) =>
-        v.score <= 0 || !(s.host || v.me) ? null : (
-          <form
-            className="group"
-            key={s.stage + i}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const value = new FormData(e.currentTarget).get("entry");
-              void act(bet ? "wager" : "write", {
-                i,
-                value: bet ? Number(value) : value,
-              });
-            }}
-          >
-            {v.name} {(bet ? v.ready : v.written) ? "✓" : ""}
-            <input
-              id={"entry" + i}
-              aria-label={(bet ? "Ставка · " : "Ответ · ") + v.name}
-              name="entry"
-              type={bet ? "number" : "text"}
-              placeholder={bet ? "До " + v.score : "Ваш ответ"}
-              min={bet ? 1 : undefined}
-              max={bet ? v.score : undefined}
-              required
-            />
-            <button
-              data-a={bet ? "wager" : "write"}
-              disabled={!bet && now >= s.until}
-            >
-              {bet ? "Ставка" : "Ответить"}
-            </button>
-          </form>
-        ),
+        v.score > 0 && (s.host || v.me) ? (
+          <FinalEntry
+            key={s.questionId + "-" + s.stage + "-" + i}
+            s={s}
+            now={now}
+            i={i}
+          />
+        ) : null,
       )}
-      {s.host && bet && (
+      {s.host && s.stage === "bets" && (
         <button className="hot" data-a="begin" onClick={() => act("begin")}>
           Открыть вопрос
         </button>
