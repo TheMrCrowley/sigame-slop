@@ -366,6 +366,7 @@ function DeskTools({
   compact: boolean;
   toggle: () => void;
 }) {
+  const more = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
   const [history, show] = useState(false);
   const [header, setHeader] = useState<HTMLElement | null>(null);
@@ -379,33 +380,72 @@ function DeskTools({
       {header &&
         createPortal(
           <div className="deskTools">
-            {s.stage !== "lobby" && s.stage !== "end" && (
-              <button
-                title="Компактный режим"
-                aria-label="Компактный режим"
-                aria-pressed={compact}
-                onClick={toggle}
-              >
-                <Minimize2 />
-              </button>
-            )}
-            <SessionTools s={s} />
-            {s.stage !== "lobby" && (
-              <button
-                onClick={() => open(true)}
-                aria-label="История игры"
-                title="История игры"
-              >
-                <History /> <span>История</span>
-              </button>
-            )}
             <button
-              title="Горячие клавиши"
-              aria-label="Горячие клавиши"
-              onClick={() => open(false)}
+              data-a="more"
+              aria-haspopup="dialog"
+              onClick={() => more.current?.showModal()}
             >
-              <Keyboard />
+              Ещё
             </button>
+            {createPortal(
+              <dialog
+                className="commandSheet"
+                aria-label="Ещё"
+                ref={more}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) more.current?.close();
+                }}
+              >
+                <div
+                  className="commandList"
+                  onClickCapture={(e) => {
+                    if (
+                      (e.target as Element).closest("button") &&
+                      more.current?.contains(e.target as Node)
+                    )
+                      more.current.close();
+                  }}
+                >
+                  <div className="row">
+                    <h3>Команды</h3>
+                    <button
+                      aria-label="Закрыть"
+                      onClick={() => more.current?.close()}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {s.stage !== "lobby" && s.stage !== "end" && (
+                    <button
+                      title="Компактный режим"
+                      aria-label="Компактный режим"
+                      aria-pressed={compact}
+                      onClick={toggle}
+                    >
+                      <Minimize2 /> Компактный режим
+                    </button>
+                  )}
+                  <SessionTools s={s} />
+                  {s.stage !== "lobby" && (
+                    <button
+                      onClick={() => open(true)}
+                      aria-label="История игры"
+                      title="История игры"
+                    >
+                      <History /> <span>История</span>
+                    </button>
+                  )}
+                  <button
+                    title="Горячие клавиши"
+                    aria-label="Горячие клавиши"
+                    onClick={() => open(false)}
+                  >
+                    <Keyboard /> Горячие клавиши
+                  </button>
+                </div>
+              </dialog>,
+              document.body,
+            )}{" "}
             <button
               title="Полный экран (F)"
               aria-label="Полный экран"
@@ -431,7 +471,9 @@ function DeskTools({
       >
         <div className="row">
           <h3>{history ? "Действия в игре" : "Горячие клавиши"}</h3>
-          <button onClick={() => panel.current?.close()}>Закрыть</button>
+          <button aria-label="Закрыть" onClick={() => panel.current?.close()}>
+            ×
+          </button>
         </div>
         {history ? (
           <Log s={s} />
@@ -552,7 +594,7 @@ export function Host({ s }: { s: View }) {
                 aria-label={s.quiet ? "Включить звук табло" : "Заглушить табло"}
                 aria-pressed={!!s.quiet}
                 data-a="mute"
-                title="Звук табло (M)"
+                title="Звук на табло (M)"
                 onClick={() => act("mute")}
               >
                 {s.quiet ? <VolumeX /> : <Volume2 />}{" "}

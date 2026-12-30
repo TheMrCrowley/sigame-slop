@@ -86,3 +86,60 @@ dialog::backdrop {
     font-size: 13px;
   }
 }
+
+body {
+  --space: 8px;
+  --panel-radius: 14px;
+  --warning: #ffcd83;
+  --label-size: clamp(13px, 0.95vw, 16px);
+}
+body.tv {
+  --positive: #95ffcf;
+  --negative: #ffb6af;
+  --warning: #ffd873;
+}
+:where(.desk, .audience, .library) small {
+  font-size: var(--label-size);
+  line-height: 1.35;
+}
+dialog.commandSheet {
+  margin: auto;
+  width: min(92vw, 350px);
+  padding: 0;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: var(--panel-radius);
+  color: inherit;
+}
+.commandList {
+  display: grid;
+  gap: var(--space);
+  padding: calc(2 * var(--space));
+}
+.commandList .row {
+  justify-content: space-between;
+  margin-bottom: var(--space);
+}
+.commandList > button {
+  justify-content: flex-start;
+  min-height: 44px;
+  background: transparent;
+  border-color: transparent;
+  gap: 12px;
+}
+.commandList > button:hover,
+.commandList > button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--tone);
+}
+dialog button[aria-label="Закрыть"] {
+  font-size: 24px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px;
+  line-height: 1;
+}
+.desk .box .box {
+  border: 0;
+  background: transparent;
+}

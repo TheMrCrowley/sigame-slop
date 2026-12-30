@@ -36,6 +36,9 @@ let h, b;
   await h.check("#late");
   if (process.env.CAPTURE)
     await h.screenshot({ path: "lobby.png", fullPage: true });
+  await click("more");
+  await h.keyboard.press("Escape");
+  assert(await h.locator("[data-a=more]:focus").count());
   await click("start");
   await click("choose", p);
   await h.waitForSelector("[data-a=release]");

@@ -117,7 +117,13 @@ function Header() {
         <button id="theme" onClick={() => setTv(!tv)}>
           <Palette /> {tv ? "Эфир" : "Студия"}
         </button>
-        <button id="sound" onClick={() => sound()}>
+        <button
+          id="sound"
+          title="Звук на этом устройстве"
+          aria-label="Звук на этом устройстве"
+          aria-pressed={audible}
+          onClick={() => sound()}
+        >
           {audible ? <Volume2 /> : <VolumeX />} Звук {audible ? "вкл" : "выкл"}
         </button>
         {screen && <Fullscreen />}

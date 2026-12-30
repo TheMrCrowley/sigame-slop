@@ -101,6 +101,7 @@ async function resume(ctx) {
   await act(h, "start");
   await p.waitForSelector("[data-a=choose]");
   await reenter("[data-a=choose]");
+  await act(h, "more");
   await act(h, "sessions");
   await h.fill(".sessionTools input", "Перед выбором");
   await act(h, "saveGame");
@@ -139,6 +140,7 @@ async function resume(ctx) {
   await h.waitForSelector("[data-a=reveal]");
   await act(h, "reset");
   await h.waitForSelector("#local");
+  await act(h, "more");
   await act(h, "sessions");
   await act(h, "loadGame");
   await h.waitForSelector(".pauseBanner");
@@ -146,6 +148,7 @@ async function resume(ctx) {
   await p.waitForSelector("[data-a=choose]");
   await act(p, "choose");
   await p.waitForSelector("#front img");
+  await act(h, "more");
   await act(h, "sessions");
   await act(h, "deleteGame");
   await h.waitForSelector(".savedGame", { state: "detached" });
