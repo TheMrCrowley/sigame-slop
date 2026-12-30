@@ -67,3 +67,19 @@ export function room(): Room {
     left: 0,
   };
 }
+
+// Old snapshots have no seat numbers. A manual restore may also merge two
+// rosters that independently reused the same number.
+export function reconcileSeats(players: Room["players"]) {
+  const taken = new Set<number>();
+  for (const player of players) {
+    if (player.seat && !taken.has(player.seat)) taken.add(player.seat);
+    else delete player.seat;
+  }
+  let next = 1;
+  for (const player of players) {
+    if (player.seat) continue;
+    while (taken.has(next)) next++;
+    player.seat = next++;
+  }
+}

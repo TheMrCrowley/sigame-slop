@@ -1,6 +1,6 @@
 import type { Action, Rules, Playback } from "../src/model";
 import { type Command, update } from "./game";
-import { id, check, type Room, type UndoStep } from "./room";
+import { id, check, reconcileSeats, type Room, type UndoStep } from "./room";
 
 export function record(r: Room, text: string) {
   r.events = [{ at: Date.now(), text }, ...(r.events || [])].slice(0, 150);
@@ -90,7 +90,13 @@ export function recover(r: Room, step: UndoStep, manual = false) {
       "Вместе с новыми игроками будет больше 16 участников",
     );
     for (const v of current.values())
-      players.push({ name: v.name, local: v.local, token: v.token, score: 0 });
+      players.push({
+        name: v.name,
+        seat: v.seat,
+        local: v.local,
+        token: v.token,
+        score: 0,
+      });
     const names = new Set<string>();
     for (const v of players) {
       let name = v.name,
@@ -125,6 +131,7 @@ export function recover(r: Room, step: UndoStep, manual = false) {
     },
     restored,
   );
+  reconcileSeats(r.players);
   shift(r, now - step.at);
   if (r.paused) r.paused += now - step.at;
   if (manual && r.stage !== "end" && r.stage !== "lobby" && !r.paused)

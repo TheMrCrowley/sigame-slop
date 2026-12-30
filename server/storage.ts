@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { id, check, type Room } from "./room";
+import { id, check, reconcileSeats, type Room } from "./room";
 import { capture, command, recover } from "./director";
 import type { Action, SaveInfo } from "../src/model";
 
@@ -69,6 +69,7 @@ export function storage(dir: string) {
       code,
       activeMedia ?? keys.all(code).map((f) => String(f.id)),
     );
+    reconcileSeats(r.players);
     rooms.set(code, r);
   }
   function save(c: string, r: Room) {

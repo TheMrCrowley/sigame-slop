@@ -7,7 +7,7 @@ import {
   mediaDue,
 } from "../server/director";
 import { state } from "../server/game";
-import { room } from "../server/room";
+import { room, reconcileSeats } from "../server/room";
 import { demo } from "../src/pack";
 import type { Rules } from "../src/model";
 
@@ -236,4 +236,15 @@ test("На табло нумеруются принятые нажатия до 
   command(r, host, "judge", true);
   command(r, host, "next", null);
   expect(state(r, "guest").players.every((p) => !p.buzzOrder)).toBe(true);
+});
+
+test("Номера мест сохраняются при смене порядка и не совпадают после восстановления", () => {
+  const r = room();
+  for (const name of ["Оля", "Ира", "Пётр"]) command(r, r.host, "add", name);
+  command(r, r.host, "move", { from: 0, to: 2 });
+  expect(state(r, r.host).players.map((v) => v.seat)).toEqual([2, 3, 1]);
+  delete r.players[0].seat;
+  r.players[2].seat = 3;
+  reconcileSeats(r.players);
+  expect(state(r, r.host).players.map((v) => v.seat)).toEqual([1, 3, 2]);
 });
