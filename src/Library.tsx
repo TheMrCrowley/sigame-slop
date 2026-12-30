@@ -49,7 +49,9 @@ function load<T>(key: string): T[] {
 function save<T>(key: string, list: T[]) {
   try {
     localStorage.setItem("siq:" + key, JSON.stringify(list));
-  } catch {}
+  } catch {
+    // Keep the list in memory when browser storage is unavailable.
+  }
 }
 export function recordPlayed(pack: Pack) {
   save(
@@ -260,7 +262,7 @@ function Catalogue({ close }: { close: () => void }) {
     update([]);
     status("Сканирование…");
     fail("");
-    (async () => {
+    void (async () => {
       try {
         const list: LibraryEntry[] = await (
           await libraryFetch({}, signal)

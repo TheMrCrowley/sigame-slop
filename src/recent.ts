@@ -19,7 +19,9 @@ export function recent(): Seat[] {
 function persist(seats: Seat[]) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(seats));
-  } catch {}
+  } catch {
+    // Joining still works without persistent browser storage.
+  }
 }
 export function remember(seat: Seat) {
   const keep = recent().filter((s) => s.key !== seat.key);

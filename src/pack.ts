@@ -3,7 +3,9 @@ const dec = new TextDecoder();
 function key(s: string) {
   try {
     s = decodeURIComponent(s);
-  } catch {}
+  } catch {
+    // A literal percent sign is valid in a ZIP entry name.
+  }
   return s.normalize().toLowerCase().replaceAll("\\", "/");
 }
 export function mediaLookup<T>(files: Map<string, T>) {
