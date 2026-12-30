@@ -71,7 +71,11 @@ function ScreenOptions({
   setMargin,
   focus,
   setFocus,
+  style,
+  setStyle,
 }: {
+  style: string;
+  setStyle: (style: string) => void;
   margin: number;
   setMargin: (x: number) => void;
   focus: boolean;
@@ -118,12 +122,32 @@ function ScreenOptions({
         >
           Скрывать счёт во время вопроса · {focus ? "да" : "нет"}
         </button>
+        <label>
+          Заставки и события
+          <select
+            value={style}
+            onChange={(e) => {
+              localStorage.showStyle = e.target.value;
+              setStyle(e.target.value);
+            }}
+          >
+            <option value="show">Все события</option>
+            <option value="short">Короткие заставки</option>
+            <option value="off">Без заставок</option>
+          </select>
+        </label>
         <small>Только для этого экрана</small>
       </dialog>
     </>
   );
 }
 export function Television({ s }: { s: View }) {
+  const [style, setStyle] = useState(localStorage.showStyle || "show");
+  const effects =
+    style !== "off" &&
+    s.rules?.effects !== false &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = style === "short" ? 1100 : 3200;
   const [margin, setMargin] = useState(
       Math.max(0, Math.min(9, Number(localStorage.screenMargin ?? 2) || 0)),
     ),
@@ -204,7 +228,7 @@ export function Television({ s }: { s: View }) {
   }, []);
   const freshBoard = !s.board?.some((v) => v.used);
   useEffect(() => {
-    if (s.stage !== "board") {
+    if (!effects || s.stage !== "board") {
       setIntro(false);
       return;
     }
@@ -212,10 +236,10 @@ export function Television({ s }: { s: View }) {
       last.current = s.roundIndex;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       setIntro(true);
-      const t = setTimeout(() => setIntro(false), 3200);
+      const t = setTimeout(() => setIntro(false), duration);
       return () => clearTimeout(t);
     }
-  }, [s.stage, s.roundIndex, freshBoard]);
+  }, [s.stage, s.roundIndex, freshBoard, effects, duration]);
   const resultCount = s.final ? s.players.filter((p) => p.result).length : 0,
     readyForTimer = !!end && now >= s.readyAt;
   const scores =
@@ -254,7 +278,7 @@ export function Television({ s }: { s: View }) {
   ]);
   const signal =
     s.turn !== null
-      ? "Отвечает " + s.players[s.turn].name
+      ? "Отвечает №" + s.players[s.turn].seat + " · " + s.players[s.turn].name
       : s.waiting
         ? "Ждём сигнала ведущего"
         : now < s.readyAt
@@ -266,6 +290,29 @@ export function Television({ s }: { s: View }) {
               : "Время вышло";
   const winner = s.players.find((v) => v.verdict);
   const high = Math.max(...s.players.map((v) => v.score));
+  const chooser = s.players[s.chooser];
+  const leaders = s.players.filter((v) => v.score === high);
+  const leader = leaders.length === 1 ? leaders[0]?.name : undefined;
+  const lastLeader = useRef(leader);
+  const [change, announce] = useState("");
+  const allUsed = !!s.board?.length && s.board.every((item) => item.used);
+  useEffect(() => {
+    const changed = leader !== lastLeader.current;
+    lastLeader.current = leader;
+    if (
+      !effects ||
+      style !== "show" ||
+      !changed ||
+      !leader ||
+      s.stage !== "answer"
+    ) {
+      announce("");
+      return;
+    }
+    announce("Впереди · " + leader);
+    const timer = setTimeout(() => announce(""), 2200);
+    return () => clearTimeout(timer);
+  }, [leader, effects, style, s.stage]);
   const event = s.feed?.[0];
   const [selection, select] = useState(""),
     previous = useRef(s.stage);
@@ -276,14 +323,19 @@ export function Television({ s }: { s: View }) {
       !matchMedia("(prefers-reduced-motion: reduce)").matches &&
       from === "board" &&
       q?.theme != null &&
-      s.rules?.effects !== false
+      effects
     ) {
-      select(q.theme + " · " + (s.final ? "Финал" : s.cost));
+      select(
+        (q.kind ? q.kind + " · " : "") +
+          q.theme +
+          " · " +
+          (s.final ? "Финал" : s.cost),
+      );
       const t = setTimeout(() => select(""), 650);
       return () => clearTimeout(t);
     }
     select("");
-  }, [s.stage, q?.theme, s.rules?.effects, s.final, s.cost]);
+  }, [s.stage, q?.theme, q?.kind, effects, s.final, s.cost]);
 
   return (
     <section
@@ -296,7 +348,7 @@ export function Television({ s }: { s: View }) {
       }
       className={
         "broadcast " +
-        (s.rules?.effects === false ? "still " : "") +
+        (!effects ? "still " : "") +
         (s.final ? "lastRound " : "") +
         (s.stage === "board" ? "gridRound" : "")
       }
@@ -306,9 +358,11 @@ export function Television({ s }: { s: View }) {
         setMargin={setMargin}
         focus={focus}
         setFocus={setFocus}
+        style={style}
+        setStyle={setStyle}
       />
       <div className="airTop">
-        <strong>{s.round}</strong>
+        <strong aria-live="polite">{change || s.round}</strong>
         {q && (
           <b>
             {q.theme} {s.final ? "" : " · " + s.cost}
@@ -320,10 +374,21 @@ export function Television({ s }: { s: View }) {
               ? "Правильный ответ"
               : "Повтор вопроса"
             : s.stage === "board"
-              ? "Выбор вопроса"
+              ? allUsed
+                ? "Раунд завершён"
+                : s.board?.[0]?.final
+                  ? "Выбор темы финала"
+                  : chooser
+                    ? "Ход №" + chooser.seat + " · " + chooser.name
+                    : "Выбор вопроса"
               : s.stage === "end"
                 ? "Итоги"
-                : q?.kind || "Вопрос"}
+                : s.stage === "bets"
+                  ? "Ставки · " +
+                    s.players.filter((v) => v.ready).length +
+                    " из " +
+                    s.players.filter((v) => v.score > 0).length
+                  : q?.kind || "Вопрос"}
         </span>
       </div>
       <div className="broadcastBody">
@@ -467,7 +532,9 @@ export function Television({ s }: { s: View }) {
                       : "won"
                     : ""
               }
-              style={{ borderLeftColor: "hsl(" + i * 137.5 + " 80% 68%)" }}
+              style={{
+                borderLeftColor: "hsl(" + (v.seat ?? i) * 137.5 + " 80% 68%)",
+              }}
             >
               <span>
                 {high > 0 && v.score === high ? "★ " : ""}
@@ -505,8 +572,8 @@ export function Television({ s }: { s: View }) {
           ))}
         </div>
       )}
-      {selection && <div className="selection">{selection}</div>}
-      {intro && s.stage === "board" && s.rules?.effects !== false && (
+      {effects && selection && <div className="selection">{selection}</div>}
+      {intro && s.stage === "board" && effects && (
         <div className="roundCard introCard">
           <div>
             {s.board?.[0]?.final ? <Trophy /> : <Medal />}
@@ -515,6 +582,11 @@ export function Television({ s }: { s: View }) {
             </small>
             <strong>{s.roundIndex === 0 ? s.name : s.round}</strong>
             {s.roundIndex === 0 && <b>{s.round}</b>}
+            {chooser && !s.board?.[0]?.final && (
+              <p>
+                Первый ход · №{chooser.seat} {chooser.name}
+              </p>
+            )}
             <div className="themeRoll">
               {[...new Set(s.board?.map((v) => v.theme))].map((t) => (
                 <span key={t}>{t}</span>

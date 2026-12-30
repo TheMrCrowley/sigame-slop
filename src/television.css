@@ -867,3 +867,31 @@ body:has(.screenOptions[open]) * {
     display: none !important;
   }
 }
+
+.broadcast .airTop > span,
+.broadcast .airTop > strong {
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.broadcast .airScores:has(> div:nth-child(9)) > div {
+  padding-inline: 0.4vw;
+}
+.broadcast .airScores:has(> div:nth-child(9)) span {
+  font-size: clamp(12px, 1.14vw, 34px);
+  font-variant-numeric: tabular-nums;
+}
+.broadcast .airScores > div.lit {
+  border-top-color: var(--tone);
+}
+.broadcast .introCard p {
+  color: var(--tone);
+  font-weight: 650;
+  margin: 0;
+}
+.broadcast.still * {
+  animation: none !important;
+  transition: none !important;
+}
+.broadcast .introCard {
+  pointer-events: none;
+}
