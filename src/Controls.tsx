@@ -423,8 +423,8 @@ export function Audience() {
   return (
     <details className="audience">
       <summary>
-        <Eye /> Наблюдатели · {presence?.observers.length || 0}　<Monitor />{" "}
-        Табло · {presence?.screens || 0}
+        <Eye /> Наблюдатели · {presence?.observers.length || 0}&#x3000;
+        <Monitor /> Табло · {presence?.screens || 0}
       </summary>
       {presence?.observers.map((v, i) => (
         <div key={i}>{v === "Гость" ? "Гость " + (i + 1) : v}</div>

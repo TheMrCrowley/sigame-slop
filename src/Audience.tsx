@@ -19,12 +19,12 @@ import {
   BookOpen,
 } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
-import { act, code, displayMode, report, sound, useGame, watch } from "./store";
+import { act, code, displayMode, report, sound, useGame } from "./store";
 import { Results } from "./Results";
 import type { View, Part } from "./model";
 import "./audience.css";
 type Props = { s: View };
-function preference(key: string, initial = false) {
+function usePreference(key: string, initial = false) {
   const [on, set] = useState(
     localStorage[key] === undefined ? initial : localStorage[key] === "1",
   );
@@ -52,7 +52,9 @@ export function KeepAwake() {
         const next = await navigator.wakeLock.request("screen");
         if (done || localStorage.awake === "0") await next.release();
         else lock = next;
-      } catch {}
+      } catch {
+        // Wake lock is optional and may be denied by the browser.
+      }
     }
     function change() {
       if (localStorage.awake === "0") void lock?.release();
@@ -240,12 +242,12 @@ export function Audience({
     me = s.players.find((v) => v.me);
   const reviews = useReviews(s, !me);
   const [tab, go] = useState(0),
-    [remote, toggle] = preference("remote"),
-    [large, size] = preference("bigText"),
-    [reduce, motionOff] = preference("lessMotion"),
-    [awake, stay] = preference("awake", true),
-    [vibe, vibrate] = preference("haptic", true),
-    [tv, theme] = preference("tv"),
+    [remote, toggle] = usePreference("remote"),
+    [large, size] = usePreference("bigText"),
+    [reduce, motionOff] = usePreference("lessMotion"),
+    [awake, stay] = usePreference("awake", true),
+    [vibe, vibrate] = usePreference("haptic", true),
+    [tv, theme] = usePreference("tv"),
     [full, setFull] = useState(!!document.fullscreenElement);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -256,13 +258,17 @@ export function Audience({
     document.addEventListener("fullscreenchange", update);
     return () => document.removeEventListener("fullscreenchange", update);
   }, []);
+  const ended = s.stage === "end",
+    inLobby = s.stage === "lobby",
+    isPlayer = !!me;
   useEffect(() => {
     go(0);
     window.scrollTo(0, 0);
-  }, [s.stage === "end", s.stage === "lobby"]);
+  }, [ended, inLobby]);
   useEffect(() => {
-    if (me && ["play", "bets", "special", "answer"].includes(s.stage)) go(0);
-  }, [s.stage, me?.me]);
+    if (isPlayer && ["play", "bets", "special", "answer"].includes(s.stage))
+      go(0);
+  }, [s.stage, isPlayer]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, s.stage]);

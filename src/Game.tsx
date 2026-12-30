@@ -434,7 +434,7 @@ function Question({ s, now }: Props & { now: number }) {
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="eyebrow">
-          {q.theme}　{s.final ? "Финал" : q.kind + " · " + s.cost}
+          {q.theme}&#x3000;{s.final ? "Финал" : q.kind + " · " + s.cost}
         </div>
         {!screen && !s.host && s.pickedBy && (
           <small className="picked">Выбор · {s.pickedBy}</small>

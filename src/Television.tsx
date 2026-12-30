@@ -156,11 +156,11 @@ export function Television({ s }: { s: View }) {
             "%",
         );
       });
-    } else if (s.question)
+    } else if (s.question?.theme != null)
       setOrigin(
         cells.current.get(s.question.theme + " · " + s.cost) ?? "center",
       );
-  }, [s.stage, s.roundIndex, s.pending]);
+  }, [s.stage, s.roundIndex, s.pending, s.question?.theme, s.cost]);
   useEffect(() => {
     setBuffering(false);
     const el = document.querySelector<HTMLMediaElement>(
@@ -207,19 +207,22 @@ export function Television({ s }: { s: View }) {
     const t = setInterval(() => tick((x) => x + 1), 120);
     return () => clearInterval(t);
   }, []);
+  const freshBoard = !s.board?.some((v) => v.used);
   useEffect(() => {
     if (s.stage !== "board") {
       setIntro(false);
       return;
     }
-    if (last.current !== s.roundIndex || !s.board?.some((v) => v.used)) {
+    if (last.current !== s.roundIndex || freshBoard) {
       last.current = s.roundIndex;
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       setIntro(true);
       const t = setTimeout(() => setIntro(false), 3200);
       return () => clearTimeout(t);
     }
-  }, [s.stage, s.roundIndex]);
+  }, [s.stage, s.roundIndex, freshBoard]);
+  const resultCount = s.final ? s.players.filter((p) => p.result).length : 0,
+    readyForTimer = !!end && now >= s.readyAt;
   const scores =
     !(focus && play) &&
     (active?.type !== "video" || s.rules?.videoScores !== false);
@@ -246,13 +249,13 @@ export function Television({ s }: { s: View }) {
     m?.index,
     m?.both,
     s.players.length,
-    s.final ? s.players.filter((p) => p.result).length : 0,
+    resultCount,
     s.rules?.revealTogether,
     s.turn,
     s.roundIndex,
     margin,
     scores,
-    !!end && now >= s.readyAt,
+    readyForTimer,
   ]);
   const signal =
     s.turn !== null
@@ -277,7 +280,7 @@ export function Television({ s }: { s: View }) {
     if (
       !matchMedia("(prefers-reduced-motion: reduce)").matches &&
       from === "board" &&
-      q &&
+      q?.theme != null &&
       s.rules?.effects !== false
     ) {
       select(q.theme + " · " + (s.final ? "Финал" : s.cost));
@@ -285,7 +288,7 @@ export function Television({ s }: { s: View }) {
       return () => clearTimeout(t);
     }
     select("");
-  }, [s.stage]);
+  }, [s.stage, q?.theme, s.rules?.effects, s.final, s.cost]);
 
   return (
     <section
@@ -408,7 +411,8 @@ export function Television({ s }: { s: View }) {
                           : s.quiet
                             ? "Без звука"
                             : "Воспроизведение"}
-                      　{clock(pos)} / {m?.length ? clock(m.length) : "–:––"}
+                      &#x3000;{clock(pos)} /{" "}
+                      {m?.length ? clock(m.length) : "–:––"}
                     </div>
                     <progress value={pos} max={m?.length || Math.max(pos, 1)} />
                   </div>

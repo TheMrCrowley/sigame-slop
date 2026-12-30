@@ -18,16 +18,7 @@ const Television = lazy(() =>
   import("./Television").then((m) => ({ default: m.Television })),
 );
 import { Game } from "./Game";
-import {
-  connect,
-  useGame,
-  report,
-  screen,
-  watch,
-  inRoom,
-  code,
-  sound,
-} from "./store";
+import { connect, useGame, report, screen, inRoom, code, sound } from "./store";
 import "./style.css";
 import "./foundation.css";
 import { Audience, KeepAwake } from "./Audience";
@@ -169,7 +160,7 @@ function App() {
             {s.stage === "lobby" && (
               <div className="row">
                 <p className="eyebrow">
-                  {s.name || "Комната"}　/　{code}
+                  {s.name || "Комната"}&#x3000;/&#x3000;{code}
                 </p>
               </div>
             )}

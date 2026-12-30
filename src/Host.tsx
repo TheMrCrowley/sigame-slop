@@ -65,8 +65,12 @@ function Clock({ s, now }: Props) {
                   ? "Обдумывание"
                   : "На нажатие";
   useEffect(() => {
-    if (!clock || s.paused || clock <= now) return;
-    const timer = setTimeout(() => beep(reading ? 960 : 250), clock - now);
+    const serverNow = Date.now() + useGame.getState().offset;
+    if (!clock || s.paused || clock <= serverNow) return;
+    const timer = setTimeout(
+      () => beep(reading ? 960 : 250),
+      clock - serverNow,
+    );
     return () => clearTimeout(timer);
   }, [clock, s.paused, reading]);
   return (
@@ -504,8 +508,8 @@ export function Host({ s }: { s: View }) {
           </h2>
           {!lobby && !end && (
             <small>
-              Раунд {s.roundIndex + 1} / {s.roundCount}　·　Сыграно {s.count} /{" "}
-              {s.total}
+              Раунд {s.roundIndex + 1} / {s.roundCount}&#x3000;·&#x3000;Сыграно{" "}
+              {s.count} / {s.total}
             </small>
           )}
         </div>

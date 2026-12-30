@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffectEvent, useEffect, useState } from "react";
 import { Play, Pause, RotateCcw, Expand, Volume2 } from "lucide-react";
 import { act, screen, useGame, notifyTV, audio, code } from "./store";
 import "./host.css";
@@ -46,7 +46,9 @@ export function Projection({ s }: { s: View }) {
   const [warning, set] = useState(""),
     [retry, again] = useState(0),
     m = s.playback;
+  const readPlayback = useEffectEvent(() => m);
   useEffect(() => {
+    const m = readPlayback();
     set("");
     if (!screen || !m) return;
     if (m.index < 0) {
@@ -201,10 +203,14 @@ export function Remote({ s, now }: { s: View; now: number }) {
   ];
   const reports = useGame((x) => x.reports);
   const current = s.playback;
+  const stopFailedProbe = useEffectEvent(() => {
+    if (current?.playing) void act("media", { ...current, playing: false });
+  });
   const online = useGame((x) => x.online);
   const file = parts[current?.index ?? -1];
+  const index = current?.index;
   useEffect(() => {
-    if (!current || current.length || !file?.url || file.type === "image")
+    if (index == null || current?.length || !file?.url || file.type === "image")
       return;
     const probe = document.createElement(
       file.type === "video" ? "video" : "audio",
@@ -214,12 +220,12 @@ export function Remote({ s, now }: { s: View; now: number }) {
       if (Number.isFinite(probe.duration) && probe.duration > 0)
         notifyTV("duration", {
           id: s.questionId,
-          index: current.index,
+          index,
           length: probe.duration,
         });
     };
     probe.onerror = () => {
-      if (current.playing) void act("media", { ...current, playing: false });
+      stopFailedProbe();
     };
     probe.onloadedmetadata = ready;
     probe.ondurationchange = ready;
@@ -231,7 +237,7 @@ export function Remote({ s, now }: { s: View; now: number }) {
       probe.removeAttribute("src");
       probe.load();
     };
-  }, [s.questionId, file?.url, current?.index, current?.length, online]);
+  }, [s.questionId, file?.url, file?.type, index, current?.length, online]);
   const available = parts.map((v, i) => ({ v, i })).filter(({ v }) => v.url);
   if (!available.length || !["play", "answer"].includes(s.stage)) return null;
   const m = s.playback ?? {
