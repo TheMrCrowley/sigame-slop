@@ -77,6 +77,8 @@ const server = require("child_process").spawn(
     await w.getByText(/Вопросы · 1/).click();
     await w.locator(".feed summary").click();
     await w.locator(".feed").getByText("Меркурий").waitFor();
+    await w.getByText("Ход игры").click();
+    await w.locator(".leaderTrack meter").waitFor();
     await w.getByText("Рейтинг").click();
     await w.waitForSelector(".ranking");
     await w.click(".cast");

@@ -477,7 +477,11 @@ function Question({ s, now }: Props & { now: number }) {
         )}
         {s.stage === "special" && <Special s={s} />}
         {s.stage === "bets" && <h3>Сделайте тайные ставки</h3>}
-        {play && s.turn != null && <b>Отвечает {s.players[s.turn].name}</b>}
+        {play &&
+          s.turn != null &&
+          (s.final || !s.players.some((v) => v.me)) && (
+            <b>Отвечает {s.players[s.turn].name}</b>
+          )}
         {open && (
           <>
             <p>

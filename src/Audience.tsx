@@ -110,9 +110,11 @@ export function Standings({ s, end = false }: Props & { end?: boolean }) {
   );
 }
 
-// Only keep text that was actually disclosed in this tab. The public feed
+// Store only information disclosed to this tab before the final. The public feed
 // rolls back with undo/load and bounds the lifetime of the linked answers.
 type Review = {
+  scores?: { name: string; score: number; seat?: number }[];
+  image?: string;
   anchor: string;
   id: string;
   round: number;
@@ -137,11 +139,66 @@ function describe(parts: Part[]) {
     .filter(Boolean)
     .join("\n");
 }
-function useReviews(s: View, spectator: boolean) {
-  const [items, setItems] = useState<Review[]>([]);
+const reviewKey = "public-reviews:" + code;
+function restoredReviews(s: View): Review[] {
+  if (s.stage === "lobby") return [];
+  try {
+    const entries: Review[] = JSON.parse(
+      sessionStorage.getItem(reviewKey) ?? "[]",
+    );
+    const keys = new Set(s.feed?.map(entryKey));
+    return entries.filter((item) => keys.has(item.anchor));
+  } catch {
+    return [];
+  }
+}
+function useReviews(s: View) {
+  const [items, setItems] = useState<Review[]>(() => restoredReviews(s));
+  useEffect(() => {
+    try {
+      if (items.length)
+        sessionStorage.setItem(reviewKey, JSON.stringify(items));
+      else sessionStorage.removeItem(reviewKey);
+    } catch {
+      // Keep the live feed usable when storage is disabled.
+    }
+  }, [items]);
+  const image =
+    !s.final && s.stage === "answer"
+      ? [...(s.question?.front ?? []), ...(s.question?.back ?? [])].find(
+          (p) => p.type === "image" && p.url,
+        )?.url
+      : undefined;
+  useEffect(() => {
+    if (!image) return;
+    const preview = new Image();
+    preview.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ratio = Math.min(1, 640 / Math.max(preview.width, preview.height));
+      canvas.width = Math.max(1, Math.round(preview.width * ratio));
+      canvas.height = Math.max(1, Math.round(preview.height * ratio));
+      canvas
+        .getContext("2d")
+        ?.drawImage(preview, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/jpeg", 0.76);
+      setItems((list) =>
+        list.map((item, i) =>
+          item.id === s.questionId
+            ? { ...item, image: url }
+            : i >= 8
+              ? { ...item, image: undefined }
+              : item,
+        ),
+      );
+    };
+    preview.src = "/media?c=" + code + "&id=" + encodeURIComponent(image);
+    return () => {
+      preview.onload = null;
+    };
+  }, [image, s.questionId]);
   useEffect(() => {
     setItems((prev) => {
-      if (!spectator || s.stage === "lobby" || !s.feed?.length)
+      if (s.stage === "lobby" || !s.feed?.length)
         return prev.length ? [] : prev;
       const keys = new Set(s.feed.map(entryKey));
       const current = prev.filter((item) => keys.has(item.anchor));
@@ -154,6 +211,9 @@ function useReviews(s: View, spectator: boolean) {
       ) {
         return [
           {
+            scores: s.players
+              .map(({ name, score, seat }) => ({ name, score, seat }))
+              .sort((a, b) => b.score - a.score),
             anchor: entryKey(s.feed[0]),
             id: s.questionId,
             round: s.roundIndex,
@@ -172,24 +232,70 @@ function useReviews(s: View, spectator: boolean) {
       }
       return current.length === prev.length ? prev : current;
     });
-  }, [s, spectator]);
+  }, [s]);
   return items;
 }
 
 function SpectatorFeed({ s, items }: Props & { items: Review[] }) {
   const [reviews, show] = useState(false);
+  const [chart, setChart] = useState(false);
   const round = items.filter((item) => item.round === s.roundIndex);
   return (
     <section className="feed">
       <div className="feedSwitch">
-        <button aria-pressed={!reviews} onClick={() => show(false)}>
+        <button
+          aria-pressed={!reviews && !chart}
+          onClick={() => {
+            setChart(false);
+            show(false);
+          }}
+        >
           События
         </button>
-        <button aria-pressed={reviews} onClick={() => show(true)}>
+        <button
+          aria-pressed={reviews && !chart}
+          onClick={() => {
+            setChart(false);
+            show(true);
+          }}
+        >
           <BookOpen /> Вопросы · {items.length}
         </button>
+        <button aria-pressed={chart} onClick={() => setChart(true)}>
+          Ход игры
+        </button>
       </div>
-      {!reviews ? (
+      {chart ? (
+        <div className="leaderTrack">
+          <h3>Лидеры после каждого вопроса</h3>
+          {!items.length && (
+            <p>График появится после первого раскрытого ответа.</p>
+          )}
+          {items.map((item) => {
+            const best = item.scores?.[0]?.score ?? 0;
+            return (
+              <article key={item.id}>
+                <small>{item.title}</small>
+                <strong>
+                  {item.scores
+                    ?.filter((v) => v.score === best)
+                    .map((v) => v.name)
+                    .join(" · ")}{" "}
+                  · {best}
+                </strong>
+                <meter
+                  min={0}
+                  max={Math.max(
+                    1,
+                    ...items.map((r) => Math.abs(r.scores?.[0]?.score ?? 0)),
+                  )}
+                  value={Math.abs(best)}
+                />
+              </article>
+            );
+          })}
+        </div>
+      ) : !reviews ? (
         <>
           {!s.feed?.length && <p>Здесь появятся события игры</p>}
           {s.feed?.map((e) => (
@@ -226,6 +332,13 @@ function SpectatorFeed({ s, items }: Props & { items: Review[] }) {
                 </span>
               </summary>
               <p>{item.front}</p>
+              {item.image && (
+                <img
+                  className="reviewImage"
+                  alt={item.title}
+                  src={item.image}
+                />
+              )}
               <strong>{item.back}</strong>
             </details>
           ))}
@@ -240,7 +353,7 @@ export function Audience({
 }: Props & { children: React.ReactNode }) {
   const { online, ping, audible } = useGame(),
     me = s.players.find((v) => v.me);
-  const reviews = useReviews(s, !me);
+  const reviews = useReviews(s);
   const [tab, go] = useState(0),
     [remote, toggle] = usePreference("remote"),
     [large, size] = usePreference("bigText"),
@@ -298,7 +411,9 @@ export function Audience({
             onClick={() => (me ? go(tab ? 0 : 1) : dialog.current?.showModal())}
           >
             <i className={online ? "connected" : ""} />
-            <strong>{me?.name || "Режим наблюдателя"}</strong>
+            <strong>
+              {me ? "№" + me.seat + " · " + me.name : "Режим наблюдателя"}
+            </strong>
             {me && (
               <b>
                 {me.score} · #{rank(s, me.score)}
@@ -422,7 +537,7 @@ export function Audience({
           </button>
           <a href="/">Выйти</a>
         </dialog>
-        {me && tab === 1 ? (
+        {me && tab !== 0 ? (
           <button className="backToGame" onClick={() => go(0)}>
             <ArrowLeft /> К игре
           </button>
@@ -431,8 +546,8 @@ export function Audience({
           {children}
         </div>
         {tab === 1 && <Standings s={s} end={s.stage === "end"} />}
-        {tab === 2 && !me && <SpectatorFeed s={s} items={reviews} />}
-        {!me && (
+        {tab === 2 && <SpectatorFeed s={s} items={reviews} />}
+        {(!me || tab !== 0) && (
           <nav aria-label="Разделы наблюдателя">
             {[Radio, Trophy, History].map((Icon, i) => (
               <button key={i} aria-pressed={tab === i} onClick={() => go(i)}>
