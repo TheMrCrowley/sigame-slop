@@ -1,5 +1,5 @@
-import type { Action, Rules } from "../src/model";
-import { update } from "./game";
+import type { Action, Rules, Playback } from "../src/model";
+import { type Command, update } from "./game";
 import { id, check, type Room, type UndoStep } from "./room";
 
 export function record(r: Room, text: string) {
@@ -301,13 +301,36 @@ export function expire(r: Room) {
   command(r, r.host, r.stage === "answer" ? "next" : "reveal", null, true);
   return true;
 }
+type DirectorCommand =
+  | Command
+  | ["media", Playback]
+  | ["rules", Rules]
+  | ["move", { from: number; to: number }]
+  | ["rename", { i: number; name: string }]
+  | ["demote" | "kick" | "force" | "reopen", number]
+  | [
+      (
+        | "undo"
+        | "mute"
+        | "ready"
+        | "pause"
+        | "extend"
+        | "restart"
+        | "release"
+        | "repeat"
+        | "dispute"
+      ),
+      unknown,
+    ];
+
 export function command(
   r: Room,
   k: string,
-  a: Action,
-  x: any,
+  action: Action,
+  payload: unknown,
   automatic = false,
 ) {
+  const [a, x] = [action, payload] as DirectorCommand;
   const host = k === r.host,
     p = r.players,
     me = p.findIndex((v) => v.token === k);
@@ -374,8 +397,8 @@ export function command(
       volume: x.volume,
       zoom: !!x.zoom,
       both: !!x.both,
-      panX: Math.min(50, Math.max(-50, +x.panX || 0)),
-      panY: Math.min(50, Math.max(-50, +x.panY || 0)),
+      panX: Math.min(50, Math.max(-50, Number(x.panX) || 0)),
+      panY: Math.min(50, Math.max(-50, Number(x.panY) || 0)),
       length: r.playback?.index === x.index ? r.playback?.length : undefined,
     };
     return;
@@ -520,7 +543,7 @@ export function command(
       check(host && turn !== null && !r.final && old === "play");
     const name = p[turn ?? -1]?.name;
     const previous = p[turn ?? -1]?.score;
-    const beforeScore = p[x?.i]?.score;
+    const beforeScore = a === "score" ? p[x.i]?.score : undefined;
     const request = [
       a === "dispute" ? "judge" : a,
       a === "dispute" ? true : x,
@@ -628,7 +651,7 @@ export function command(
         p[x.i].name + (x.ok ? " · верно" : " · ошибка") + " · " + p[x.i].score;
     if (a === "wager" || a === "write")
       label =
-        p[host ? x.i : me].name +
+        p[host ? x.i! : me].name +
         (a === "wager" ? " сделал ставку" : " отправил ответ");
     if (a === "assign") label = p[x.i].name + " · " + r.cost;
     if (a === "begin") label = "Старт финала";

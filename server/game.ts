@@ -5,7 +5,7 @@ export const lan = Object.values(os.networkInterfaces())
   .flat()
   .filter((a) => a && !a.internal && a.family === "IPv4")
   .map((a) => a!.address);
-type Command =
+export type Command =
   | ["join" | "add", string]
   | ["choose" | "buzz" | "pass" | "remove", number]
   | ["score" | "assign", { i: number; value: number }]

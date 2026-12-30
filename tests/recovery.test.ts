@@ -18,7 +18,7 @@ function setup() {
     r = room();
   db.save(code, r);
   const host = r.host;
-  function apply(a: Action, x: any = null, k = host) {
+  function apply(a: Action, x: unknown = null, k = host) {
     const result = db.control(code, r, k, a, x);
     r.rev++;
     r.last = Date.now();

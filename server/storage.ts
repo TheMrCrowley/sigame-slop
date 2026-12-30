@@ -99,7 +99,7 @@ export function storage(dir: string) {
       r.media.clear();
       save(c, r);
     },
-    control(c: string, r: Room, k: string, a: Action, x: any) {
+    control(c: string, r: Room, k: string, a: Action, x: unknown) {
       if (a === "undo") {
         check(k === r.host && r.undo, "Нечего отменять");
         const media = r.undo.files
