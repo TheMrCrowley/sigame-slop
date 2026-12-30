@@ -43,7 +43,7 @@ export async function listPacks(base = root()): Promise<LibraryEntry[]> {
     await walk([]);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw Error("Нет доступа к папке «паки»");
+    throw Error("Нет доступа к папке «паки»", { cause: e });
   }
   return files.sort((a, b) =>
     a.name.localeCompare(b.name, "ru", { numeric: true }),

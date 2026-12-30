@@ -354,7 +354,7 @@ io.on("connection", (socket) => {
   socket.on("latency", (ack) => {
     if (typeof ack === "function") ack();
   });
-  socket.join("room:" + code);
+  void socket.join("room:" + code);
   if (token === r.host) db.touch(code, r);
   sendView(socket, r);
   presence(code, r);
