@@ -180,7 +180,19 @@ function Decisions({ s, now }: Props) {
       {responding ? (
         <>
           <strong>
-            <span>Отвечает {s.players[s.turn!].name}</span>
+            <button
+              className="locatePlayer"
+              title="Перейти к отвечающему"
+              onClick={() =>
+                document
+                  .querySelector<HTMLButtonElement>(
+                    ".rail [data-responding] .identity",
+                  )
+                  ?.focus()
+              }
+            >
+              Отвечает №{s.players[s.turn!].seat} · {s.players[s.turn!].name}
+            </button>
             {!!s.deadline && (
               <time>
                 {s.deadline > now
@@ -599,7 +611,9 @@ export function Host({ s }: { s: View }) {
         </div>
       ) : end ? (
         <div className="box stack endBoard">
-          <Results s={s} />
+          <div className="endScroll">
+            <Results s={s} />
+          </div>
           <button data-a="reset" className="hot" onClick={() => act("reset")}>
             Новая игра
           </button>
@@ -727,6 +741,7 @@ export function Host({ s }: { s: View }) {
                               !v.miss && (
                                 <button
                                   key={i}
+                                  title={v.name}
                                   data-a="buzz"
                                   disabled={s.waiting || (v.lock || 0) > now}
                                   onClick={() => act("buzz", i)}

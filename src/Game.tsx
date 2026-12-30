@@ -511,13 +511,16 @@ function Question({ s, now }: Props & { now: number }) {
 }
 function Scores({ s, now }: Props & { now: number }) {
   return (
-    <div className="scores">
+    <div className="scores" data-many={s.players.length > 6 || undefined}>
       {s.players.map((v, i) => (
         <div
+          data-essential={v.me || i === (s.turn ?? s.chooser) || undefined}
           className={s.turn === i ? "active" : v.miss ? "muted" : ""}
           key={i}
         >
-          {v.name}
+          <span title={v.name}>
+            №{v.seat} · {v.name}
+          </span>
           {v.me ? " · вы" : ""}
           <b>
             {v.score}{" "}

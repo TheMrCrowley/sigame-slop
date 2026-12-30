@@ -51,7 +51,8 @@ export function update(
     const name = String(x).trim().slice(0, 24);
     check(name && !p.some((v) => v.name === name), "Введите уникальное имя");
     const key = id();
-    p.push({ name, score: 0, token: key, local: a === "add" });
+    const seat = 1 + Math.max(0, ...p.map((v, i) => v.seat ?? i + 1));
+    p.push({ name, seat, score: 0, token: key, local: a === "add" });
     return { token: key };
   }
   if (a === "choose") {
@@ -417,22 +418,27 @@ export function state(r: Room, k: string): View {
           : [],
     },
     players: r.players.map(
-      ({
-        token,
-        stats,
-        delta,
-        verdict,
-        buzzOrder,
-        name,
-        confirmed,
-        local,
-        score,
-        miss,
-        lock,
-        bet,
-        reply,
-        result,
-      }) => ({
+      (
+        {
+          token,
+          seat,
+          stats,
+          delta,
+          verdict,
+          buzzOrder,
+          name,
+          confirmed,
+          local,
+          score,
+          miss,
+          lock,
+          bet,
+          reply,
+          result,
+        },
+        i,
+      ) => ({
+        seat: seat ?? i + 1,
         stats,
         delta,
         verdict,

@@ -466,7 +466,12 @@ export function Television({ s }: { s: View }) {
                     {v.buzzOrder}
                   </em>
                 )}
-                {v.name}
+                <span title={v.name}>
+                  №{v.seat}{" "}
+                  {s.players.length > 6 && v.name.length > 9
+                    ? v.name.slice(0, 3) + "…" + v.name.slice(-3)
+                    : v.name}
+                </span>
               </span>
               <b key={v.score}>{v.score}</b>
               <small>

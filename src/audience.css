@@ -1126,3 +1126,44 @@ main > .audience.playing:has(.gameViewport:not([hidden])) {
     line-height: 1.12;
   }
 }
+
+@media (max-width: 600px) {
+  .audience .gameViewport .scores[data-many] {
+    display: flex;
+    max-height: none;
+    gap: 6px;
+  }
+  .audience .gameViewport .scores[data-many] > div:not([data-essential]) {
+    display: none;
+  }
+  .audience .gameViewport .scores[data-many] > div[data-essential] {
+    min-width: 0;
+    flex: 1;
+  }
+  .audience .scores > div > span,
+  .audience .gameViewport .roster div {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .audience .gameViewport .roster:has(div:nth-child(9)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    max-height: none;
+  }
+  .audience .gameViewport .roster:has(div:nth-child(9)) div {
+    font-size: 13px;
+    padding: 4px;
+  }
+  .audience .gameViewport .themeTiles button span {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .audience .gameViewport .themeTiles button small {
+    flex-shrink: 0;
+    line-height: 1.1;
+  }
+}

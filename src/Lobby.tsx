@@ -325,8 +325,8 @@ export function Lobby({ s }: { s: View }) {
         <h3>Игроки · {s.players.length}/16</h3>
         <div className="roster">
           {s.players.map((v) => (
-            <div key={v.name}>
-              {v.name} {v.confirmed || v.local ? "✓" : ""}
+            <div key={v.name} title={v.name}>
+              №{v.seat} · {v.name} {v.confirmed || v.local ? "✓" : ""}
             </div>
           ))}
         </div>

@@ -73,6 +73,7 @@ export type Player = {
   delta?: number;
   verdict?: boolean;
   name: string;
+  seat?: number;
   local: boolean;
   confirmed?: boolean;
   score: number;

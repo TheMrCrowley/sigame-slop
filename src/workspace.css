@@ -546,3 +546,33 @@ main:has(.desk) {
     grid-template-columns: 1fr;
   }
 }
+
+.desk .box.endBoard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  min-height: 0;
+}
+.endScroll {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.desk .decisions .locatePlayer {
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font: inherit;
+  line-height: 1.15;
+  padding: 2px;
+}
+.desk .localKeys button {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}

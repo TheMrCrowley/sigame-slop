@@ -558,7 +558,9 @@ export function Players({ s, now }: { s: View; now: number }) {
             >
               <span className="badge">{lobby ? <GripVertical /> : i + 1}</span>
               <span>
-                <strong>{v.name}</strong>
+                <strong title={v.name}>
+                  №{v.seat} · {v.name}
+                </strong>
                 <small>
                   {status}
                   {lobby && s.chooser === i ? " · Первый ход" : ""}

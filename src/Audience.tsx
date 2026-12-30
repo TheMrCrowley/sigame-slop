@@ -91,7 +91,7 @@ export function Standings({ s, end = false }: Props & { end?: boolean }) {
         >
           <span>{rank(s, v.score)}</span>
           <strong>
-            {v.name}
+            №{v.seat} · {v.name}
             {v.me ? " · вы" : ""}
           </strong>
           <small>

@@ -99,6 +99,35 @@ const server = require("child_process").spawn(
       assert.equal(leaders.length, 2);
       assert.deepEqual(leaders[0], leaders[1]);
     }
+    for (const width of [1280, 1366]) {
+      await h.setViewportSize({ width, height: width === 1280 ? 720 : 768 });
+      const reset = h.locator(".endBoard [data-a=reset]");
+      await h.waitForTimeout(200);
+      assert(
+        await reset.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          for (let p = el.parentElement; p; p = p.parentElement) {
+            const box = p.getBoundingClientRect();
+            if (
+              getComputedStyle(p).overflowY !== "visible" &&
+              (rect.bottom > box.bottom + 1 || rect.top < box.top - 1)
+            )
+              return false;
+          }
+          return (
+            rect.bottom <= innerHeight + 1 &&
+            rect.top >= 0 &&
+            el.contains(
+              document.elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2,
+              ),
+            )
+          );
+        }),
+        "Новая игра видна без прокрутки",
+      );
+    }
     await click(h, "reset");
     await h.setInputFiles("#file", "tests/legacy.siq");
     await h.getByText("Legacy").waitFor();
