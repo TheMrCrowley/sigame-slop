@@ -79,6 +79,9 @@ async function resume(ctx) {
     await p.close();
     p = await page(player);
     await p.goto(url);
+    await p.waitForSelector(".entryResume");
+    assert.equal(await p.locator("[data-a=join]").count(), 0);
+    await act(p, "anotherName");
     await p.fill("#name", " Аня ");
     await act(p, "join");
     await p.waitForSelector(selector);

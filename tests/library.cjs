@@ -63,6 +63,9 @@ let b, h;
   assert.equal(await h.locator(".libGrid article").count(), 0);
   await h.locator(".libSearch input").fill("");
   await click("libraryPreview");
+  await h.keyboard.press("Escape");
+  assert(await h.locator(".libOpen:focus").count());
+  await click("libraryPreview");
   await click("libraryCheck");
   await h.waitForSelector(".libDialog [role=status]", {
     state: "hidden",
@@ -72,6 +75,14 @@ let b, h;
   assert.match(await h.locator(".libReport").innerText(), /Медиа проверены/);
   await click("libraryPick");
   await h.waitForSelector(".preview");
+  const test = h.locator("[data-a=checkPack]");
+  if (await test.count()) {
+    await test.click();
+    await h
+      .locator(".packCheck [role=status]")
+      .filter({ hasText: "Медиа проверены" })
+      .waitFor();
+  }
   await click("start");
   await h.waitForSelector(".board");
   await click("reset");

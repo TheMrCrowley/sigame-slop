@@ -12,7 +12,7 @@ import {
 import { act, prepare, report, useGame, code } from "./store";
 import type { View, Rules } from "./model";
 import { FileInput } from "./Lobby";
-import { Library, recordPlayed, getMediaStatus } from "./Library";
+import { Library, recordPlayed, PackCheck } from "./Library";
 export const standard: Rules = {
   time: 30,
   final: 60,
@@ -115,7 +115,22 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
     close ? { ...standard, ...s.rules } : saved(),
   );
   const drawer = useRef<HTMLDialogElement>(null);
-  const ready = s.players.filter((p) => p.local || p.confirmed).length;
+  const presence = useGame((x) => x.presence);
+  const screens = presence?.screens ?? 0,
+    audible = presence?.audibleScreens ?? 0;
+  const connected = s.players.filter(
+    (p, i) => p.local || presence?.connected[i],
+  ).length;
+  const ready = s.players.filter(
+    (p, i) => p.local || (p.confirmed && presence?.connected[i]),
+  ).length;
+  const [advanced, toggleAdvanced] = useState(false);
+  const [omitted, omit] = useState<{ pack: typeof pack; topics: string[] }>({
+    pack,
+    topics: [],
+  });
+  const skipped = omitted.pack === pack ? omitted.topics : [];
+  const [pending, setPending] = useState(false);
   function change(r: Rules) {
     set(r);
     if (!close) localStorage.setItem("host-rules", JSON.stringify(r));
@@ -180,6 +195,7 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
   return (
     <form
       onInvalidCapture={(e) => {
+        if (!close) setTimeout(() => toggleAdvanced(true), 0);
         if (drawer.current?.contains(e.target as Node) && !drawer.current.open)
           drawer.current.showModal();
       }}
@@ -187,17 +203,33 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
       className="settings stack"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (pending) return;
         if (!close && (!pack || !s.players.length))
           return report("Выберите пакет и добавьте игроков");
-        if (
-          await act(
-            close ? "rules" : "start",
-            close ? rules : { ...pack, rules },
-          )
-        ) {
-          if (!close && pack) recordPlayed(pack);
-          localStorage.setItem("host-rules", JSON.stringify(rules));
-          close?.();
+        const rounds = skipped.length
+          ? pack?.rounds.map((r, i) => ({
+              ...r,
+              items: r.items.map((q) =>
+                skipped.includes(i + ":" + q.theme) ? { ...q, used: true } : q,
+              ),
+            }))
+          : pack?.rounds;
+        if (!close && rounds?.some((r) => r.items.every((q) => q.used)))
+          return report("Оставьте хотя бы одну тему в каждом раунде");
+        setPending(true);
+        try {
+          if (
+            await act(
+              close ? "rules" : "start",
+              close ? rules : { ...pack, rounds, rules },
+            )
+          ) {
+            if (!close && pack) recordPlayed(pack);
+            localStorage.setItem("host-rules", JSON.stringify(rules));
+            close?.();
+          }
+        } finally {
+          setPending(false);
         }
       }}
     >
@@ -226,6 +258,31 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
                         {r.name} · {new Set(r.items.map((q) => q.theme)).size}{" "}
                         тем
                       </summary>
+                      <details className="skipThemes">
+                        <summary>Пропустить темы</summary>
+                        {Array.from(new Set(r.items.map((q) => q.theme))).map(
+                          (theme) => {
+                            const id = i + ":" + theme;
+                            return (
+                              <label key={theme}>
+                                <input
+                                  type="checkbox"
+                                  checked={skipped.includes(id)}
+                                  onChange={(e) =>
+                                    omit({
+                                      pack,
+                                      topics: e.target.checked
+                                        ? [...skipped, id]
+                                        : skipped.filter((v) => v !== id),
+                                    })
+                                  }
+                                />
+                                {theme}
+                              </label>
+                            );
+                          },
+                        )}
+                      </details>
                       {r.items.map((q, j) => (
                         <details key={j}>
                           <summary>
@@ -245,11 +302,33 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
                   ))}
                 </details>
               )}
+          {pack && !loading && <PackCheck key={pack.sourceKey} pack={pack} />}
+          {!!skipped.length && (
+            <small>
+              Пропускаем тем · {skipped.length}{" "}
+              <button type="button" onClick={() => omit({ pack, topics: [] })}>
+                Вернуть все
+              </button>
+            </small>
+          )}
         </>
       )}
       <div className="row">
         <h3>Правила</h3>
-        <small>Время в секундах</small>
+        {close ? (
+          <small>Время в секундах</small>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={advanced}
+            aria-controls="advancedRules"
+            data-a="advancedRules"
+            onClick={() => toggleAdvanced(!advanced)}
+          >
+            <Settings2 />
+            {advanced ? "Свернуть настройки" : "Настроить правила"}
+          </button>
+        )}
       </div>
       <div className="presets">
         {Object.entries(presets).map(([name, value]) => (
@@ -269,107 +348,131 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
           </button>
         ))}
       </div>
-      {fields(false)}
-      {!close && (
-        <>
-          <button
-            type="button"
-            className="extraRules"
-            onClick={() => drawer.current?.showModal()}
-          >
-            <Settings2 /> Таймеры раунда и автопереходы
-          </button>
-          <dialog
-            ref={drawer}
-            className="deskDrawer"
-            aria-label="Дополнительные правила"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
-                e.preventDefault();
-                drawer.current?.close();
-              }
-            }}
-          >
-            <div className="row">
-              <h2>Параметры раунда</h2>
-              <button type="button" onClick={() => drawer.current?.close()}>
-                Готово
+      <div id="advancedRules" hidden={!close && !advanced}>
+        <div className="stack">
+          {fields(false)}
+          {!close && (
+            <>
+              <button
+                type="button"
+                className="extraRules"
+                onClick={() => drawer.current?.showModal()}
+              >
+                <Settings2 /> Таймеры раунда и автопереходы
               </button>
+              <dialog
+                ref={drawer}
+                className="deskDrawer"
+                aria-label="Дополнительные правила"
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    e.target instanceof HTMLInputElement
+                  ) {
+                    e.preventDefault();
+                    drawer.current?.close();
+                  }
+                }}
+              >
+                <div className="row">
+                  <h2>Параметры раунда</h2>
+                  <button type="button" onClick={() => drawer.current?.close()}>
+                    Готово
+                  </button>
+                </div>
+                <div className="stack">
+                  <small>Время в секундах. Параметры сохраняются сразу.</small>
+                  {fields(true)}
+                </div>
+              </dialog>
+            </>
+          )}
+          <details className="mediaOptions">
+            <summary>Мультимедиа и табло</summary>
+            <div className="toggles">
+              {mediaOptions.map(([key, title]) => (
+                <label key={key}>
+                  <input
+                    id={key}
+                    type="checkbox"
+                    checked={!!rules[key]}
+                    onChange={(e) =>
+                      change({ ...rules, [key]: e.target.checked })
+                    }
+                  />
+                  {title}
+                </label>
+              ))}
             </div>
-            <div className="stack">
-              <small>Время в секундах. Параметры сохраняются сразу.</small>
-              {fields(true)}
-            </div>
-          </dialog>
-        </>
-      )}
-      <details className="mediaOptions">
-        <summary>Мультимедиа и табло</summary>
-        <div className="toggles">
-          {mediaOptions.map(([key, title]) => (
-            <label key={key}>
-              <input
-                id={key}
-                type="checkbox"
-                checked={!!rules[key]}
-                onChange={(e) => change({ ...rules, [key]: e.target.checked })}
-              />
-              {title}
+            <label>
+              После ошибки{" "}
+              <select
+                value={rules.rewind}
+                onChange={(e) => change({ ...rules, rewind: +e.target.value })}
+              >
+                <option value="0">С места паузы</option>
+                <option value="2">Назад на 2 с</option>
+                <option value="5">Назад на 5 с</option>
+                <option value="-1">С начала</option>
+              </select>
             </label>
-          ))}
+            <label>
+              Сигналы табло
+              <select
+                aria-label="Сигналы табло"
+                value={rules.cueStyle || "classic"}
+                onChange={(e) =>
+                  change({
+                    ...rules,
+                    cueStyle: e.target.value as Rules["cueStyle"],
+                  })
+                }
+              >
+                <option value="classic">Классические</option>
+                <option value="soft">Мягкие</option>
+                <option value="arcade">Аркадные</option>
+                <option value="off">Без сигналов</option>
+              </select>
+            </label>
+            {(["mediaLevel", "cueLevel"] as const).map((key) => (
+              <label key={key}>
+                {key === "mediaLevel" ? "Медиа" : "Сигналы"} · {rules[key]}%{" "}
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={rules[key]}
+                  onChange={(e) => change({ ...rules, [key]: +e.target.value })}
+                />
+              </label>
+            ))}
+          </details>
         </div>
-        <label>
-          После ошибки{" "}
-          <select
-            value={rules.rewind}
-            onChange={(e) => change({ ...rules, rewind: +e.target.value })}
-          >
-            <option value="0">С места паузы</option>
-            <option value="2">Назад на 2 с</option>
-            <option value="5">Назад на 5 с</option>
-            <option value="-1">С начала</option>
-          </select>
-        </label>
-        <label>
-          Сигналы табло
-          <select
-            aria-label="Сигналы табло"
-            value={rules.cueStyle || "classic"}
-            onChange={(e) =>
-              change({
-                ...rules,
-                cueStyle: e.target.value as Rules["cueStyle"],
-              })
-            }
-          >
-            <option value="classic">Классические</option>
-            <option value="soft">Мягкие</option>
-            <option value="arcade">Аркадные</option>
-            <option value="off">Без сигналов</option>
-          </select>
-        </label>
-        {(["mediaLevel", "cueLevel"] as const).map((key) => (
-          <label key={key}>
-            {key === "mediaLevel" ? "Медиа" : "Сигналы"} · {rules[key]}%{" "}
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={rules[key]}
-              onChange={(e) => change({ ...rules, [key]: +e.target.value })}
-            />
-          </label>
-        ))}
-      </details>
+      </div>
       {!close && (
-        <div className="roomReadiness" role="status">
-          <span>{pack ? "Пакет выбран" : "Выберите пакет"}</span>
-          {pack && <span>{getMediaStatus(pack)}</span>}
+        <div className="roomReadiness preflight" role="status">
+          <strong>Перед стартом</strong>
           <span>
             {s.players.length
-              ? "Готовы " + ready + " из " + s.players.length
+              ? "На связи · " + connected + " из " + s.players.length
               : "Добавьте игроков"}
           </span>
+          <span>
+            Готовы {ready} из {s.players.length}
+          </span>
+          <span>{screens ? "Табло · " + screens : "Табло не подключено"}</span>
+          <span>
+            {screens
+              ? audible
+                ? "Сигналы включены · " + audible + " из " + screens
+                : "Включите звук на табло"
+              : "Можно играть на одном экране"}
+          </span>
+          <small>
+            {!pack || !s.players.length
+              ? "Для старта нужны пакет и игроки"
+              : "Остальные проверки не мешают начать игру"}
+          </small>
         </div>
       )}
       {close && (
@@ -381,7 +484,7 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
       <button
         type="submit"
         className="hot launch"
-        disabled={loading}
+        disabled={loading || pending}
         data-a={close ? "rules" : "start"}
       >
         {close ? <Check /> : <Play />} {close ? "Сохранить" : "Начать игру"}

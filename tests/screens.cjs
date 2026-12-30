@@ -55,6 +55,7 @@ async function scan(page) {
   await click(h, "add");
   await tv.waitForSelector(".roster div");
   await click(h, "demo");
+  await h.click("[data-a=advancedRules]");
   await h.fill("#delay", "0");
   if (process.env.CAPTURE)
     await h.screenshot({ path: "host.png", fullPage: true });

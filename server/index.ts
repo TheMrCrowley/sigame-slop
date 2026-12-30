@@ -128,7 +128,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (path === "/invite") {
       check(req.method === "GET" && r, "Комната не найдена");
-      return send({ players: r.players.length });
+      return send({
+        players: r.players.length,
+        pack: r.name || "",
+        status:
+          r.stage === "lobby"
+            ? "Подготовка"
+            : r.stage === "end"
+              ? "Игра завершена"
+              : r.rules?.late
+                ? "Игра идёт"
+                : "Игра идёт · вход закрыт",
+      });
     }
     if (path === "/resume") {
       check(
@@ -272,6 +283,7 @@ function sendView(peer: import("socket.io").Socket, r: Room) {
         observers: others
           .filter((o) => o.watch || r.removed?.[o.token] === "watch")
           .map((o) => o.name || "Гость"),
+        audibleScreens: others.filter((o) => o.screen && o.audible).length,
         screens: others.filter((o) => o.screen).length,
       });
   }
@@ -314,6 +326,12 @@ io.on("connection", (socket) => {
       return;
     m.length = d.length;
     publish(code, r);
+  });
+  socket.on("soundReady", (on) => {
+    if (socket.data.screen && socket.data.audible !== (on === true)) {
+      socket.data.audible = on === true;
+      presence(code, r);
+    }
   });
   socket.on("display", (on) => {
     if (socket.data.watch || r.removed?.[token] === "watch") {

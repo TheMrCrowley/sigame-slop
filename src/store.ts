@@ -31,6 +31,7 @@ export function displayMode(on: boolean) {
   channel?.emit("display", on);
   if (on && !audio && window.AudioContext) sound();
   set({ display: on });
+  reportSound();
 }
 export const watch = !screen && params.has("watch");
 export const code = params.get("room")?.toUpperCase() || "";
@@ -46,7 +47,12 @@ type Store = {
   audible?: boolean;
   display?: boolean;
   ping?: number;
-  presence?: { connected: boolean[]; observers: string[]; screens: number };
+  presence?: {
+    connected: boolean[];
+    observers: string[];
+    screens: number;
+    audibleScreens?: number;
+  };
   view?: View;
   offset: number;
   online: boolean;
@@ -94,13 +100,21 @@ export function beep(hz: number) {
   o.start();
   o.stop(audio.currentTime + duration + 0.01);
 }
+function reportSound() {
+  if (screen)
+    channel?.emit("soundReady", !!get().audible && audio?.state === "running");
+}
 export function sound() {
   if (get().audible) {
     set({ audible: false });
+    reportSound();
     return false;
   }
-  audio ??= new AudioContext();
-  void audio.resume();
+  if (!audio) {
+    audio = new AudioContext();
+    audio.addEventListener("statechange", reportSound);
+  }
+  void audio.resume().then(reportSound, reportSound);
   set({ audible: true });
   beep(700);
   return true;
@@ -121,6 +135,7 @@ export function connect() {
   channel = socket;
   socket.on("connect", () => {
     if (watch || get().display) socket.emit("display", screen);
+    reportSound();
   });
   socket.on("projection", (d: Feedback) =>
     set({

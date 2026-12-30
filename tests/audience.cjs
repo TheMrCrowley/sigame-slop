@@ -54,6 +54,7 @@ const server = require("child_process").spawn(
     await p.click('[aria-label="Закрыть"]');
     await p.waitForSelector("body.tv");
     await click(h, "demo");
+    await h.click("[data-a=advancedRules]");
     await h.fill("#delay", "0");
     await click(h, "start");
     await click(p, "choose");

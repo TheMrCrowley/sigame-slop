@@ -7,6 +7,7 @@ import { act, code, enter, prepare, screen, report, useGame } from "./store";
 import type { View } from "./model";
 
 import "./entry.css";
+import "./preflight.css";
 export function Home() {
   const [seats, refresh] = useState(recent);
   const [room, setRoom] = useState(code);
@@ -14,11 +15,15 @@ export function Home() {
   const players = seats.filter((s) => s.label !== "Ведущий" && !s.pinned);
   const returning = players.find((s) => s.code === room);
   const [name, setName] = useState(returning?.label || players[0]?.label || "");
+  const [other, setOther] = useState(false);
+  const resumeSeat = !other && returning;
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState("");
   const [roomState, show] = useState<{
     code: string;
     players?: number;
+    status?: string;
+    pack?: string;
     error?: string;
   }>();
   const error = useGame((s) => s.error);
@@ -36,7 +41,11 @@ export function Home() {
             show({
               code: room,
               ...(res.ok
-                ? { players: data.players }
+                ? {
+                    players: data.players,
+                    status: data.status,
+                    pack: data.pack,
+                  }
                 : { error: data.error || "Комната не найдена" }),
             });
         } catch {
@@ -56,6 +65,17 @@ export function Home() {
   }, [room, valid, invitation]);
   async function connect(role: "join" | "watch") {
     if (busy) return;
+    if (role === "join" && resumeSeat) {
+      setBusy(true);
+      try {
+        await resume(resumeSeat);
+      } catch (e) {
+        report(e);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!valid) {
       setInvalid("Введите код из шести символов");
       document.getElementById("code")?.focus();
@@ -76,7 +96,12 @@ export function Home() {
           show({ code: room, error: data.error || "Комната не найдена" });
           return;
         }
-        show({ code: room, players: data.players });
+        show({
+          code: room,
+          players: data.players,
+          status: data.status,
+          pack: data.pack,
+        });
       }
       await enter(role, room, name);
     } catch {
@@ -124,6 +149,7 @@ export function Home() {
                 maxLength={6}
                 value={room}
                 onChange={(e) => {
+                  setOther(false);
                   setRoom(e.target.value.trim().toUpperCase());
                   setInvalid("");
                 }}
@@ -134,42 +160,71 @@ export function Home() {
         {valid && (
           <small role="status">
             {info?.error ||
-              (info?.players === undefined
-                ? "Проверяем комнату…"
-                : "Игроков в комнате · " + info.players + " / 16")}
+              (info?.players === undefined ? (
+                "Проверяем комнату…"
+              ) : (
+                <>
+                  {info.status} · Игроков {info.players} / 16
+                  {info.pack && (
+                    <strong className="invitePack">{info.pack}</strong>
+                  )}
+                </>
+              ))}
           </small>
         )}
-        {returning && (
+        {resumeSeat ? (
           <button
-            type="button"
-            className="entryResume"
+            type="submit"
+            disabled={busy}
+            className="entryResume hot"
             data-a="resumeSeat"
-            onClick={() => resume(returning).catch(report)}
           >
             Вернуться как {returning.label}
             <ArrowRight />
           </button>
+        ) : (
+          <label>
+            Ваше имя
+            <input
+              id="name"
+              autoComplete="nickname"
+              autoFocus={other || (invitation && !returning)}
+              maxLength={24}
+              placeholder="Для зрителя необязательно"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setInvalid("");
+              }}
+            />
+          </label>
         )}
-        <label>
-          Ваше имя
-          <input
-            id="name"
-            autoComplete="nickname"
-            autoFocus={invitation && !returning}
-            maxLength={24}
-            placeholder="Для зрителя необязательно"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setInvalid("");
-            }}
-          />
-        </label>
         {(invalid || error) && <small role="alert">{invalid || error}</small>}
         <div className="entryRoles">
-          <Button type="submit" data-a="join" disabled={busy} className="hot">
-            Войти в игру
-          </Button>
+          <>
+            {resumeSeat ? (
+              <Button
+                type="button"
+                data-a="anotherName"
+                disabled={busy}
+                onClick={() => {
+                  setName("");
+                  setOther(true);
+                }}
+              >
+                Другое имя
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                data-a="join"
+                disabled={busy}
+                className="hot"
+              >
+                Войти в игру
+              </Button>
+            )}
+          </>
           <Button
             data-a="watch"
             type="button"

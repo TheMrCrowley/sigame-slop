@@ -37,6 +37,7 @@ const server = require("child_process").spawn(
       await h.getByText(new RegExp(name)).first().waitFor();
     }
     await click(h, "demo");
+    await h.click("[data-a=advancedRules]");
     await h.fill("#delay", "2");
     await h.fill("#time", "5");
     await click(h, "start");

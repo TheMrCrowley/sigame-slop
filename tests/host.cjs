@@ -32,6 +32,7 @@ let h, b;
   await click("add");
   await h.getByText("Денис").waitFor();
   await click("demo");
+  await h.click("[data-a=advancedRules]");
   await h.check("#manual");
   await h.check("#late");
   if (process.env.CAPTURE)
@@ -81,6 +82,7 @@ let h, b;
   await click("reset");
   await h.setInputFiles("#file", "tests/media.siq");
   await h.getByText("Клипы").first().waitFor();
+  await h.click("[data-a=advancedRules]");
   await h.uncheck("#manual");
   await h.click(".mediaOptions summary");
   await h.uncheck("#autoMedia");

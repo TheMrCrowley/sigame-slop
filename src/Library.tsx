@@ -29,6 +29,7 @@ type Card = {
   error?: string;
   missing?: string[];
   result?: string[];
+  checkedAt?: number;
 };
 type Played = { name: string; id?: string; at: number };
 const mediaStatus = new WeakMap<Pack, string>();
@@ -142,6 +143,14 @@ async function verify(
   progress: (value: string) => void,
 ) {
   const { pack, media } = await readPack(file);
+  return verifyMedia(pack, media, signal, progress);
+}
+async function verifyMedia(
+  pack: Pack,
+  media: Map<string, () => Promise<Blob>>,
+  signal: AbortSignal,
+  progress: (value: string) => void,
+) {
   const parts = Array.from(references(pack).values()),
     bad: string[] = [];
   let done = 0;
@@ -166,18 +175,77 @@ async function verify(
   }
   return bad;
 }
+export function PackCheck({ pack }: { pack: Pack }) {
+  const media = useGame((s) => s.media);
+  const [status, setStatus] = useState(() => getMediaStatus(pack));
+  const [bad, setBad] = useState<string[]>([]);
+  const task = useRef<AbortController | null>(null);
+  const [checking, setChecking] = useState(false);
+  useEffect(() => () => task.current?.abort(), []);
+  if (!references(pack).size) return <small>Без медиавложений</small>;
+  async function check() {
+    if (task.current) {
+      task.current.abort();
+      return;
+    }
+    const ctrl = new AbortController();
+    task.current = ctrl;
+    setChecking(true);
+    setStatus("Проверка…");
+    setBad([]);
+    try {
+      const files = await verifyMedia(pack, media, ctrl.signal, setStatus);
+      ctrl.signal.throwIfAborted();
+      const result = files.length
+        ? "Не открылись · " + files.length
+        : "Медиа проверены · " + new Date().toLocaleTimeString("ru-RU");
+      mediaStatus.set(pack, result);
+      setStatus(result);
+      setBad(files);
+    } catch {
+      setStatus(
+        ctrl.signal.aborted
+          ? getMediaStatus(pack)
+          : "Не удалось проверить медиа",
+      );
+    } finally {
+      task.current = null;
+      setChecking(false);
+    }
+  }
+  return (
+    <div className="packCheck">
+      <button type="button" data-a="checkPack" onClick={check}>
+        <ScanLine />
+        {checking ? "Остановить" : "Проверить медиа"}
+      </button>
+      <small role="status">{status}</small>
+      {bad.length > 0 && (
+        <details>
+          <summary>Показать файлы</summary>
+          {bad.map((name) => (
+            <p key={name}>{name}</p>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+function duration(pack: Pack) {
+  return pack.rounds.reduce(
+    (sum, r) => sum + (r.final ? Math.min(r.items.length, 1) : r.items.length),
+    0,
+  );
+}
 function Overview({ pack }: { pack: Pack }) {
   const items = pack.rounds.flatMap((r) => r.items);
   const media = items.filter((q) =>
     [...q.front, ...q.back].some((p) => p.ref || p.url),
   ).length;
-  const n = pack.rounds.reduce(
-    (sum, r) => sum + (r.final ? Math.min(r.items.length, 1) : r.items.length),
-    0,
-  );
+  const n = duration(pack);
   return (
     <p className="estimate">
-      С медиа · {media} из {items.length} <br />
+      Вопросы с медиа · {media} из {items.length} <br />
       Ориентир · {Math.ceil((n * 30) / 60)}–{Math.ceil((n * 60) / 60)} мин{" "}
       <small>(30–60 с на вопрос без перерывов)</small>
     </p>
@@ -220,6 +288,11 @@ function Catalogue({ close }: { close: () => void }) {
   const [compact, toggle] = useState(
     () => load<boolean>("compact")[0] ?? false,
   );
+  const [minutes, setMinutes] = useState(0),
+    [rounds, setRounds] = useState(0),
+    [media, setMedia] = useState(""),
+    [blind, setBlind] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
   const [sort, order] = useState("name");
   const [cards, update] = useState<Card[]>([]),
     [query, search] = useState(""),
@@ -231,11 +304,21 @@ function Catalogue({ close }: { close: () => void }) {
   const listRef = useRef<HTMLDivElement>(null);
   const scrollY = useRef(0);
   function show(id: string) {
-    if (!detail && id) scrollY.current = listRef.current?.scrollTop || 0;
+    if (!detail && id) {
+      scrollY.current = listRef.current?.scrollTop || 0;
+      opener.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    }
     setDetail(id);
   }
   useLayoutEffect(() => {
-    if (!detail && listRef.current) listRef.current.scrollTop = scrollY.current;
+    if (!detail && listRef.current) {
+      listRef.current.scrollTop = scrollY.current;
+      opener.current?.focus({ preventScroll: true });
+      opener.current = null;
+    }
     if (detail)
       dialog.current
         ?.querySelector<HTMLButtonElement>("[data-a=libraryPick]")
@@ -310,6 +393,22 @@ function Catalogue({ close }: { close: () => void }) {
         (tab === 3 && plays(c).length)
       )
         return false;
+      const pack = c.meta?.pack;
+      if (minutes && (!pack || duration(pack) > minutes)) return false;
+      if (rounds && pack?.rounds.length !== rounds) return false;
+      if (
+        media &&
+        (!pack ||
+          !pack.rounds.some((r) =>
+            r.items.some((q) =>
+              [...q.front, ...q.back].some(
+                (p) =>
+                  p.type === media || (media === "audio" && p.type === "voice"),
+              ),
+            ),
+          ))
+      )
+        return false;
       if (!needle) return true;
       const m = c.meta;
       return [
@@ -325,8 +424,8 @@ function Catalogue({ close }: { close: () => void }) {
       ].some((t) => t?.toLocaleLowerCase("ru").includes(needle));
     })
     .sort((a, b) =>
-      tab === 2
-        ? plays(b)[0].at - plays(a)[0].at
+      tab === 2 || sort === "played"
+        ? (plays(b)[0]?.at || 0) - (plays(a)[0]?.at || 0)
         : sort === "date"
           ? Number(b.entry.revision.split("-")[1]) -
             Number(a.entry.revision.split("-")[1])
@@ -366,7 +465,11 @@ function Catalogue({ close }: { close: () => void }) {
       if (test) {
         const result = await verify(file, signal, status);
         signal.throwIfAborted();
-        update((old) => old.map((c) => (c === item ? { ...c, result } : c)));
+        update((old) =>
+          old.map((c) =>
+            c === item ? { ...c, result, checkedAt: Date.now() } : c,
+          ),
+        );
       } else {
         status("Подготовка игры…");
         const ok = await prepare(file);
@@ -376,7 +479,12 @@ function Catalogue({ close }: { close: () => void }) {
           selected.set(pack, e.id);
           if (item.missing?.length || item.result?.length)
             mediaStatus.set(pack, "Проблемы с медиа");
-          else if (item.result) mediaStatus.set(pack, "Медиа проверены");
+          else if (item.result)
+            mediaStatus.set(
+              pack,
+              "Медиа проверены · " +
+                new Date(item.checkedAt!).toLocaleString("ru-RU"),
+            );
         }
         close();
       }
@@ -507,7 +615,7 @@ function Catalogue({ close }: { close: () => void }) {
             <option value="name">По названию</option>
             <option value="date">По дате файла</option>
             <option value="count">По числу вопросов</option>
-            {tab === 2 && <option value="played">По дате игры</option>}
+            <option value="played">По дате игры</option>
           </select>
           <button
             type="button"
@@ -520,6 +628,57 @@ function Catalogue({ close }: { close: () => void }) {
           >
             {compact ? <LayoutGrid /> : <List />}
           </button>
+          <select
+            aria-label="Продолжительность по минуте на вопрос"
+            value={minutes}
+            onChange={(e) => {
+              setMinutes(+e.target.value);
+              show("");
+            }}
+          >
+            <option value={0}>Любое время</option>
+            {[30, 60, 90, 120, 180].map((n) => (
+              <option value={n} key={n}>
+                До {n} мин
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Количество раундов"
+            value={rounds}
+            onChange={(e) => {
+              setRounds(+e.target.value);
+              show("");
+            }}
+          >
+            <option value={0}>Все раунды</option>
+            {[
+              ...new Set(
+                cards.flatMap((c) =>
+                  c.meta ? [c.meta.pack.rounds.length] : [],
+                ),
+              ),
+            ]
+              .sort((a, b) => a - b)
+              .map((n) => (
+                <option value={n} key={n}>
+                  Раундов · {n}
+                </option>
+              ))}
+          </select>
+          <select
+            aria-label="Тип медиа"
+            value={media}
+            onChange={(e) => {
+              setMedia(e.target.value);
+              show("");
+            }}
+          >
+            <option value="">Все медиа</option>
+            <option value="image">Фото</option>
+            <option value="audio">Аудио</option>
+            <option value="video">Видео</option>
+          </select>
           <small>
             {visible.length} / {cards.length}
           </small>
@@ -580,6 +739,17 @@ function Catalogue({ close }: { close: () => void }) {
         {current?.meta && (
           <div className="libScroll libDrawer" key={detail}>
             <div className="libDetails">
+              <div className="libBar libActions">
+                {favorite(current.entry.id)}
+                {choose(current)}
+                <button
+                  disabled={!!busy}
+                  data-a="libraryCheck"
+                  onClick={() => run(current, true)}
+                >
+                  <ScanLine /> Проверить медиа
+                </button>
+              </div>
               <div className="libProfile">
                 <Cover item={current} />
                 <div>
@@ -595,21 +765,16 @@ function Catalogue({ close }: { close: () => void }) {
                   </small>
                   {stats(current.meta.pack)}
                   <Overview pack={current.meta.pack} />
-                  <div className="libBar">
-                    {favorite(current.entry.id)}
-                    {choose(current)}
-                    <button
-                      disabled={!!busy}
-                      data-a="libraryCheck"
-                      onClick={() => run(current, true)}
-                    >
-                      <ScanLine /> Проверить медиа
-                    </button>
-                  </div>
                 </div>
               </div>
               {current.meta.description && <p>{current.meta.description}</p>}
               <small>{current.meta.tags.join(" · ")}</small>
+              {current.checkedAt && (
+                <small>
+                  Проверено ·{" "}
+                  {new Date(current.checkedAt).toLocaleString("ru-RU")}
+                </small>
+              )}
               <div className="libReport">
                 {current.result ? (
                   current.result.length ? (
@@ -632,9 +797,7 @@ function Catalogue({ close }: { close: () => void }) {
                     ))}
                   </>
                 ) : (
-                  <span>
-                    Медиафайлов в вопросах и ответах · {current.meta.media.size}
-                  </span>
+                  <span>Всего вложений · {current.meta.media.size}</span>
                 )}
               </div>
               {!!plays(current).length && (
@@ -647,26 +810,35 @@ function Catalogue({ close }: { close: () => void }) {
                   ))}
                 </details>
               )}
-              {current.meta.pack.rounds.map((r, i) => (
-                <details key={i}>
-                  <summary>
-                    {r.name} · {r.items.length}
-                  </summary>
-                  {r.items.map((q, k) => (
-                    <details key={k}>
-                      <summary>
-                        {q.theme} · {q.price}
-                      </summary>
-                      <p>{q.front.map((p) => p.s || p.ref).join(" ")}</p>
-                      <b>
-                        {q.point
-                          ? "Точка на изображении"
-                          : q.back.map((p) => p.s || p.ref).join(" ")}
-                      </b>
-                    </details>
-                  ))}
-                </details>
-              ))}
+              <label className="hideTopics">
+                <input
+                  type="checkbox"
+                  checked={blind}
+                  onChange={(e) => setBlind(e.target.checked)}
+                />{" "}
+                Скрыть темы и ответы
+              </label>
+              {!blind &&
+                current.meta.pack.rounds.map((r, i) => (
+                  <details key={i}>
+                    <summary>
+                      {r.name} · {r.items.length}
+                    </summary>
+                    {r.items.map((q, k) => (
+                      <details key={k}>
+                        <summary>
+                          {q.theme} · {q.price}
+                        </summary>
+                        <p>{q.front.map((p) => p.s || p.ref).join(" ")}</p>
+                        <b>
+                          {q.point
+                            ? "Точка на изображении"
+                            : q.back.map((p) => p.s || p.ref).join(" ")}
+                        </b>
+                      </details>
+                    ))}
+                  </details>
+                ))}
             </div>
           </div>
         )}
