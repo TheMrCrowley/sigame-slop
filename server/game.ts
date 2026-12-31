@@ -157,6 +157,7 @@ export function update(
                       (v) =>
                         v &&
                         typeof v === "object" &&
+                        (v.choice == null || typeof v.choice === "string") &&
                         (!v.s || typeof v.s === "string"),
                     ),
                 ) &&
@@ -337,7 +338,9 @@ export function state(r: Room, k: string): View {
     open = r.stage === "answer",
     q = r.q;
   const safe = (parts: Part[]) =>
-    parts.map((v) => (v.ref ? { ref: true, url: v.url, type: v.type } : v));
+    parts.map((v) =>
+      v.ref ? { ref: true, url: v.url, type: v.type, choice: v.choice } : v,
+    );
   return {
     feed: host ? undefined : r.feed,
     pickedBy: r.pickedBy,

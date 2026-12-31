@@ -1,4 +1,5 @@
 export type Part = {
+  choice?: string;
   s?: string;
   type?: string;
   ref?: string | boolean;

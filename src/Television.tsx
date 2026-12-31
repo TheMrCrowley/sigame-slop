@@ -1,7 +1,7 @@
 import { shortName } from "./shortName";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { SlidersHorizontal, X, Trophy, Medal, Gift, Gavel } from "lucide-react";
-import { Board, Final, Parts, Special } from "./Game";
+import { Board, Final, Parts, Special, Choices } from "./Game";
 import { Standings } from "./Audience";
 import { useGame } from "./store";
 import type { View, Part } from "./model";
@@ -12,46 +12,50 @@ export function clock(n: number) {
 function Content({ items, base, s }: { items: Part[]; base: number; s: View }) {
   const m = s.playback;
   return (
-    <div
-      className="broadcastParts"
-      data-density={
-        items.some((v) => v.url)
-          ? "media"
-          : items.reduce((n, v) => n + (v.s?.length || 0), 0) > 140
-            ? "long"
-            : "short"
-      }
-    >
-      {items.map((v, i) => {
-        const selected = base + i === m?.index;
-        return (
-          <div
-            key={i}
-            data-slot={base + i}
-            className={
-              v.type === "image"
-                ? "stillImage"
-                : v.url
-                  ? selected
-                    ? "liveFile"
-                    : "standby"
-                  : "copy"
-            }
-          >
-            <Parts
-              items={[v]}
-              point={
-                base === 0 &&
-                s.stage === "answer" &&
-                i === items.findIndex((v) => v.type === "image")
-                  ? s.question?.point
-                  : undefined
+    <>
+      <div
+        className="broadcastParts"
+        data-density={
+          items.some((v) => v.url)
+            ? "media"
+            : items.reduce((n, v) => n + (v.s?.length || 0), 0) > 140
+              ? "long"
+              : "short"
+        }
+      >
+        {items.map((v, i) => {
+          if (v.choice) return null;
+          const selected = base + i === m?.index;
+          return (
+            <div
+              key={i}
+              data-slot={base + i}
+              className={
+                v.type === "image"
+                  ? "stillImage"
+                  : v.url
+                    ? selected
+                      ? "liveFile"
+                      : "standby"
+                    : "copy"
               }
-            />
-          </div>
-        );
-      })}
-    </div>
+            >
+              <Parts
+                items={[v]}
+                point={
+                  base === 0 &&
+                  s.stage === "answer" &&
+                  i === items.findIndex((v) => v.type === "image")
+                    ? s.question?.point
+                    : undefined
+                }
+              />
+            </div>
+          );
+        })}
+      </div>
+      <Choices items={items} base={base} />
+    </>
   );
 }
 function resize(node: HTMLElement) {

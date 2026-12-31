@@ -136,6 +136,7 @@ function describe(parts: Part[]) {
             : "[Аудио]"
         : part.s,
     )
+    .map((text, i) => (parts[i].choice ? parts[i].choice + " · " + text : text))
     .filter(Boolean)
     .join("\n");
 }

@@ -78,6 +78,32 @@ async function archive(f: PackSource) {
 }
 const attr = (e: Element, k: string) => e.getAttribute(k) || "",
   val = (e: Element) => (e.textContent || "").trim();
+export function resolveChoices(
+  front: Part[],
+  back: Part[],
+  answers: string[],
+  options: Part[],
+) {
+  front.push(...options);
+  return answers.map((key) => {
+    const selected = options.filter((p) => p.choice === key);
+    if (!selected.length) return key;
+    const text = selected
+      .filter((p) => p.type === "text")
+      .map((p) => p.s)
+      .join(" ");
+    for (const item of selected) {
+      if (
+        item.type === "text" ||
+        back.some((p) => p.type === item.type && p.s === item.s)
+      )
+        continue;
+      back.push({ type: item.type, s: item.s });
+    }
+    return text ? key + " · " + text : "Вариант " + key;
+  });
+}
+
 function parse(xml: string) {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   if (doc.querySelector("parsererror"))
@@ -108,10 +134,28 @@ function parse(xml: string) {
             }
             if (s) target.push({ type, s });
           }
-          const answers = [...q.querySelectorAll("right answer")].map(val);
+          const keys = [...q.querySelectorAll("right answer")].map(val);
           const role = q
             .querySelector('param[name="answerType"]')
             ?.textContent?.trim();
+          const options: Part[] = [];
+          if (role === "select") {
+            for (const option of q.querySelectorAll(
+              'param[name="answerOptions"] > param',
+            )) {
+              const choice = attr(option, "name").trim();
+              for (const item of option.querySelectorAll("item")) {
+                const s = val(item);
+                if (choice && s)
+                  options.push({
+                    choice,
+                    s,
+                    type: attr(item, "type") || "text",
+                  });
+              }
+            }
+          }
+          const answers = resolveChoices(front, back, keys, options);
           const point =
             role === "point" && front.some((v) => v.type === "image")
               ? readPoint(answers[0])

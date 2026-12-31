@@ -163,3 +163,96 @@ dialog button[aria-label="Закрыть"] {
     width: min(100%, 51vh);
   }
 }
+
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(5px, 1vh, 14px);
+  width: 100%;
+  margin-block: 8px;
+  align-self: center;
+  font-size: 0.86em;
+  line-height: 1.24;
+}
+.choiceGrid > [role="listitem"] {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.55em;
+  min-width: 0;
+  padding: 0.45em 0.6em;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 8%, var(--card));
+  overflow-wrap: anywhere;
+}
+.choiceGrid > [role="listitem"] > b {
+  color: var(--tone);
+  font-weight: 750;
+}
+.choiceGrid > [role="listitem"] > img:not(.enlarged, .projected) {
+  min-width: 0;
+  max-width: 85%;
+  max-height: 16dvh;
+  margin: auto;
+  object-fit: contain;
+}
+.broadcast .airStage:has(.choiceGrid) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.broadcast .choiceGrid {
+  font-size: clamp(18px, 2.1vw, 64px);
+  max-width: 78vw;
+}
+.broadcast
+  .airStage:has(.choiceGrid)
+  .broadcastParts
+  img:not(.enlarged, .projected) {
+  max-height: 27dvh;
+}
+.audience .choiceGrid {
+  font-size: clamp(13px, 3.8vw, 20px);
+}
+
+.desk .central #front .choiceGrid img:not(.enlarged) {
+  max-height: 11dvh;
+}
+.desk .central #front:has(.choiceGrid) > img:not(.enlarged) {
+  max-height: 19dvh;
+}
+.broadcast .airStage .choiceGrid img:not(.projected, .enlarged) {
+  max-height: 19dvh;
+}
+#front .choiceGrid div {
+  margin: 0;
+}
+.broadcast #front .choiceGrid {
+  margin-inline: auto;
+}
+@media (max-width: 600px) {
+  .audience:not(.handset) .gameViewport .stage:has(#front .choiceGrid) {
+    font-size: clamp(15px, 2.6dvh, 20px);
+    line-height: 1.16;
+    padding: 8px;
+  }
+  .audience .stage:has(#front .choiceGrid) .picked {
+    display: none;
+  }
+  .audience .gameViewport .stage #front:has(.choiceGrid) > img:not(.enlarged) {
+    max-height: 14dvh;
+    object-fit: contain;
+    margin: 3px auto;
+  }
+  .audience .gameViewport #front:has(.choiceGrid) > div {
+    margin: 4px 0;
+  }
+  .audience .gameViewport .stage #front .choiceGrid img:not(.enlarged) {
+    max-height: 10dvh;
+  }
+  .audience .gameViewport #front .choiceGrid > [role="listitem"] {
+    padding: 4px;
+    gap: 4px;
+    min-height: 32px;
+  }
+}

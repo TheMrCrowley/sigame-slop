@@ -202,6 +202,22 @@ function Zoom({ src, marked }: { src: string; marked?: boolean }) {
     />
   );
 }
+export function Choices({ items, base = 0 }: { items: Part[]; base?: number }) {
+  const options = items.flatMap((part, i) =>
+    part.choice ? [{ part, index: base + i }] : [],
+  );
+  if (!options.length) return null;
+  return (
+    <div className="choiceGrid" role="list" aria-label="Варианты ответа">
+      {options.map(({ part, index }) => (
+        <div role="listitem" key={index} data-slot={index}>
+          <b>{part.choice}</b>
+          <Parts items={[{ ...part, choice: undefined }]} />
+        </div>
+      ))}
+    </div>
+  );
+}
 export function Parts({
   items,
   point,
@@ -212,6 +228,7 @@ export function Parts({
   return (
     <>
       {items.map((v, i) => {
+        if (v.choice) return null;
         if (!v.ref) return <div key={i}>{v.s}</div>;
         if (!v.url) return <small key={i}>Медиафайл недоступен</small>;
         const src = "/media?c=" + code + "&id=" + encodeURIComponent(v.url);
@@ -235,6 +252,7 @@ export function Parts({
           return <video playsInline key={i} controls={!screen} src={src} />;
         return <audio key={i} controls={!screen} src={src} />;
       })}
+      {items.some((v) => v.choice) && <Choices items={items} />}
     </>
   );
 }
