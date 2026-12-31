@@ -350,12 +350,12 @@ function FinalEntry({ s, now, i }: FinalProps & { i: number }) {
   const online = useGame((store) => store.online);
   const text = draft ?? String(accepted ?? "");
   const map =
-    !s.host && s.question?.collective === "point"
+    !bet && !s.host && s.question?.answerMode === "point"
       ? s.question.front.find((v) => v.type === "image")?.url
       : undefined;
   const pin = parsePin(text);
   const choices =
-    !s.host && s.question?.collective === "all"
+    !bet && !s.host && s.question?.answerMode === "all"
       ? [
           ...new Set(
             s.question.front.flatMap((v) => (v.choice ? [v.choice] : [])),
@@ -764,7 +764,9 @@ function Question({ s, now }: Props & { now: number }) {
           <div id="front">
             <Parts
               items={
-                play && q.collective === "point" && s.players.some((v) => v.me)
+                play &&
+                q.answerMode === "point" &&
+                s.players.some((v) => v.me && (!s.final || v.ready))
                   ? q.front.filter(
                       (v) =>
                         v !== q.front.find((p) => p.type === "image" && p.url),

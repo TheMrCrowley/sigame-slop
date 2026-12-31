@@ -156,7 +156,12 @@ export type View = {
   cost: number;
   board:
     (Pick<Question, "theme" | "price" | "used"> & { final?: boolean })[] | null;
-  question: Omit<Question, "price"> | null;
+  question:
+    | (Omit<Question, "price"> & {
+        /** Input format survives final scoring rules. */
+        answerMode?: Question["collective"];
+      })
+    | null;
 };
 export type Action =
   | "skipIntro"

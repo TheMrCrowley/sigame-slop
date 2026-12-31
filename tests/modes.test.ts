@@ -39,6 +39,44 @@ test.each(["point", "all"] as const)(
     expect(state(r, "guest").players[0].reply).toBeUndefined();
   },
 );
+test.each(["point", "all"] as const)(
+  "В финале %s применяется ставка",
+  (collective) => {
+    const r = room(),
+      pack = demo();
+    const round = pack.rounds[1];
+    Object.assign(round.items[0], { collective, kind: "Общий", price: 100 });
+    for (const name of ["Ира", "Ян", "Юля"]) command(r, r.host, "add", name);
+    command(r, r.host, "start", {
+      ...pack,
+      rounds: [round],
+      rules: { ...r.rules, penalty: false },
+    });
+    const [a, b, c] = r.players;
+    for (const i of [0, 1]) command(r, r.host, "score", { i, value: 500 });
+    command(r, r.host, "pick", { i: 0, links: {} });
+    expect(() => command(r, c.token, "wager", { value: 1 })).toThrow();
+    command(r, a.token, "wager", { value: 50 });
+    command(r, b.token, "wager", { value: 500 });
+    command(r, r.host, "begin", null);
+    const view = state(r, a.token);
+    expect(view.question?.answerMode).toBe(collective);
+    expect(view.question?.collective).toBeUndefined();
+    expect(view.players.map((v) => v.ready)).toEqual([true, true, false]);
+    expect(() => command(r, c.token, "write", { value: "A" })).toThrow();
+    command(r, a.token, "write", { value: "50%, 50%" });
+    command(r, r.host, "reveal", null);
+    expect(state(r, c.token).players[0].reply).toBeUndefined();
+    expect(() => command(r, r.host, "mark", { i: 2, ok: true })).toThrow();
+    command(r, r.host, "mark", { i: 0, ok: true });
+    expect(state(r, c.token).players[0].reply).toBe("50%, 50%");
+    expect(() => command(r, r.host, "next", null)).toThrow();
+    command(r, r.host, "mark", { i: 1, ok: false });
+    command(r, r.host, "next", null);
+    expect(r.stage).toBe("end");
+    expect(r.players.map((v) => v.score)).toEqual([550, 0, 0]);
+  },
+);
 test.each([true, false])("Без риска, вердикт %s", (ok) => {
   const r = play({ kind: "Без риска", noRisk: true });
   expect(r.turn).toBe(0);

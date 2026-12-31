@@ -30,7 +30,8 @@ export function update(
   const host = token === r.host,
     p = r.players,
     me = p.findIndex((v) => v.token === token),
-    stage = r.stage;
+    stage = r.stage,
+    collective = !r.final && r.q?.collective;
   const player = (i: number) => {
     check(Number.isInteger(i) && p[i]);
     return p[i];
@@ -97,7 +98,7 @@ export function update(
   }
   if (a === "wager" || a === "write") {
     const v = player(host ? (x.i ?? -1) : me);
-    check((r.final && v.score > 0) || (a === "write" && r.q?.collective));
+    check(r.final ? v.score > 0 : a === "write" && collective);
     if (a === "wager") {
       check(
         stage === "bets" &&
@@ -315,12 +316,10 @@ export function update(
     case "mark": {
       const v = player(x.i);
       check(
-        stage === "answer" &&
-          ((r.final && v.bet) || r.q?.collective) &&
-          !v.result,
+        stage === "answer" && ((r.final && v.bet) || collective) && !v.result,
       );
       v.result = x.ok ? 1 : -1;
-      if (r.q?.collective) {
+      if (collective) {
         if (x.ok || r.rules.penalty) v.score += v.result * r.cost;
       } else v.score += v.result * v.bet!;
       break;
@@ -328,14 +327,14 @@ export function update(
     case "next":
       check(
         stage === "answer" &&
-          (!r.q?.collective || p.every((v) => v.result)) &&
+          (!collective || p.every((v) => v.result)) &&
           (!r.final || p.every((v) => !v.bet || v.result)),
       );
       for (const v of p) {
         v.miss = false;
         v.lock = 0;
       }
-      if (r.q?.collective)
+      if (collective)
         for (const v of p) {
           delete v.reply;
           delete v.result;
@@ -387,7 +386,8 @@ export function state(r: Room, k: string): View {
   const host = k === r.host,
     t = r.rounds?.[r.round],
     open = r.stage === "answer",
-    q = r.q;
+    q = r.q,
+    collective = r.final ? undefined : q?.collective;
   const safe = (parts: Part[]) =>
     parts.map((v) =>
       v.ref ? { ref: true, url: v.url, type: v.type, choice: v.choice } : v,
@@ -461,7 +461,8 @@ export function state(r: Room, k: string): View {
           }
         : {}),
       ...(host || open ? { point: q.point } : {}),
-      collective: q.collective,
+      collective,
+      answerMode: q.collective,
       noRisk: q.noRisk,
       ...(host ? { secret: q.secret, deviation: q.deviation } : {}),
       theme:
@@ -513,7 +514,7 @@ export function state(r: Room, k: string): View {
         lock,
         result,
         me: k === token,
-        ready: !!bet || !!q?.collective,
+        ready: !!bet || !!collective,
         written: !!reply,
         ...(host ||
         (open &&

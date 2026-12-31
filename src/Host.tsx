@@ -285,7 +285,8 @@ function Decisions({ s, now, locate }: Props & { locate: () => void }) {
             className="hot"
             data-a="next"
             disabled={
-              !!s.question?.collective && s.players.some((v) => !v.result)
+              (s.final || !!s.question?.collective) &&
+              s.players.some((v) => v.ready && !v.result)
             }
             onClick={() => act("next")}
           >
