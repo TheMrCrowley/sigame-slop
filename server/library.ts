@@ -5,8 +5,6 @@ import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { check } from "./room";
 
-const root = () =>
-  process.env.QUIZ_LIBRARY || join(__dirname, "..", "..", "паки");
 export type LibraryEntry = {
   id: string;
   name: string;
@@ -14,7 +12,7 @@ export type LibraryEntry = {
   revision: string;
 };
 
-export async function listPacks(base = root()): Promise<LibraryEntry[]> {
+export async function listPacks(base: string): Promise<LibraryEntry[]> {
   const files: LibraryEntry[] = [];
   async function walk(parts: string[]) {
     const dir = await opendir(join(base, ...parts));
@@ -43,7 +41,7 @@ export async function listPacks(base = root()): Promise<LibraryEntry[]> {
     await walk([]);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw Error("Нет доступа к папке «паки»", { cause: e });
+    throw Error("Нет доступа к папке библиотеки", { cause: e });
   }
   return files.sort((a, b) =>
     a.name.localeCompare(b.name, "ru", { numeric: true }),
@@ -55,10 +53,11 @@ export async function serveLibrary(
   req: IncomingMessage,
   res: ServerResponse,
   url: URL,
+  base: string,
 ) {
   check(req.method === "GET");
   const params = url.searchParams;
-  const catalog = await listPacks();
+  const catalog = await listPacks(base);
   if (!params.has("id")) {
     res.setHeader("Content-Type", "application/json;charset=utf-8");
     res.end(JSON.stringify(catalog));
@@ -79,7 +78,7 @@ export async function serveLibrary(
       start + length <= item.size,
     "Повреждённый архив",
   );
-  const file = await open(join(root(), item.name), "r").catch(() => {
+  const file = await open(join(base, item.name), "r").catch(() => {
     throw Error("Пакет недоступен");
   });
   try {

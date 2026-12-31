@@ -1,4 +1,5 @@
 import { serveLibrary } from "./library";
+import { readConfig } from "./config";
 import http, { type IncomingMessage } from "node:http";
 import fs from "node:fs";
 import { join } from "node:path";
@@ -10,9 +11,11 @@ import { state, lan } from "./game";
 import { due, expire, record, mediaDue, finishMedia } from "./director";
 import { storage } from "./storage";
 
-const db = storage(process.env.QUIZ_DATA || join(__dirname, "..", "data"));
+const { port, dataDir, libraryDir, libraryLan } = readConfig(
+  join(__dirname, ".."),
+);
+const db = storage(dataDir);
 const { rooms } = db;
-const port = Number(process.env.PORT || 3210);
 const timers = new Map<string, NodeJS.Timeout>();
 function publish(code: string, r: Room) {
   db.save(code, r);
@@ -118,13 +121,13 @@ const server = http.createServer(async (req, res) => {
       );
       const addr = req.socket.remoteAddress?.replace(/^::ffff:/, "") || "";
       check(
-        process.env.QUIZ_LIBRARY_LAN === "1" ||
+        libraryLan ||
           addr === "::1" ||
           addr === "127.0.0.1" ||
           lan.includes(addr),
         "Откройте библиотеку на компьютере с сервером или выберите файл вручную",
       );
-      return await serveLibrary(req, res, u);
+      return await serveLibrary(req, res, u, libraryDir);
     }
     if (path === "/invite") {
       check(req.method === "GET" && r, "Комната не найдена");

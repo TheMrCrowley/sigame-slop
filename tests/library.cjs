@@ -7,7 +7,8 @@ const env = {
   ...process.env,
   PORT: "34671",
   QUIZ_DATA: "data/library-" + process.pid,
-  QUIZ_LIBRARY: process.env.QUIZ_LIBRARY || path.resolve("tests"),
+  QUIZ_LIBRARY: path.resolve("tests"),
+  QUIZ_LIBRARY_LAN: "0",
 };
 const server = spawn(process.execPath, ["dist/server.cjs"], {
   env,

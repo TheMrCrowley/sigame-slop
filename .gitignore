@@ -3,3 +3,6 @@ data/
 *.log
 
 /dist/
+.env
+.env.*
+!.env.example
