@@ -501,3 +501,153 @@ body dialog.sessionTools {
     font-size: 12px;
   }
 }
+
+.desk dialog.ruleDrawer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: visible;
+  width: min(610px, 100%);
+  padding: clamp(12px, 2.5vh, 22px);
+}
+.desk .ruleDrawer > .row {
+  margin: 0;
+  padding-bottom: 10px;
+}
+.desk .ruleDrawer .ruleForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  margin: 12px 0 0;
+  min-height: 0;
+}
+.ruleTabs,
+.rulePanel {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.ruleTabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.desk .ruleTabs button {
+  padding: 8px 2px;
+  min-height: 42px;
+}
+.ruleTabs [aria-selected="true"] {
+  color: var(--tone);
+  border-color: var(--tone);
+}
+.rulePanel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.desk .rulePanel h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.rulePanel h3:not(:first-child) {
+  margin-top: 8px;
+}
+.desk.inGame .deskbar .rulePanel small,
+.desk .rulePanel small {
+  display: block;
+  white-space: normal;
+  line-height: 1.45;
+}
+.rulePanel .toggles {
+  gap: 4px 18px;
+}
+.rulePanel .toggles label,
+.rulePanel > label,
+.rulePanel .timers label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.rulePanel .toggles label {
+  flex-direction: row-reverse;
+  border-bottom: 1px solid var(--edge);
+}
+.desk .rulePanel input[type="checkbox"] {
+  appearance: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 38px;
+  min-width: 38px;
+  height: 22px;
+  min-height: 22px;
+  padding: 3px;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--edge);
+  display: flex;
+  align-items: center;
+}
+.rulePanel input[type="checkbox"]::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.desk .rulePanel input:checked {
+  background: var(--tone);
+  color: var(--card);
+  justify-content: flex-end;
+}
+.desk .rulePanel input[type="number"] {
+  width: 75px;
+  min-width: 0;
+  flex: none;
+}
+.desk .rulePanel input[type="range"] {
+  accent-color: var(--tone);
+  width: 52%;
+  padding: 0;
+  min-width: 0;
+}
+.desk .rulePanel select {
+  width: 52%;
+  min-width: 0;
+}
+.desk .ruleDrawer .ruleForm > button {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 3px;
+  white-space: normal;
+  position: static;
+}
+.desk .ruleDrawer :focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .rulePanel .toggles,
+  .rulePanel .timers {
+    grid-template-columns: 1fr;
+  }
+  .rulePanel .presets {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .desk .rulePanel .presets button {
+    min-height: 42px;
+  }
+  .desk .ruleDrawer button {
+    font-size: 14px;
+  }
+}

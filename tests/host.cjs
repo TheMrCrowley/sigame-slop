@@ -41,6 +41,36 @@ let h, b;
   await h.keyboard.press("Escape");
   assert(await h.locator("[data-a=more]:focus").count());
   await click("start");
+  const settings = h.locator('[title="Правила игры"]');
+  await settings.click();
+  for (const name of ["Правила", "Таймеры", "Медиа"]) {
+    await h.getByRole("tab", { name, exact: true }).click();
+    assert(
+      await h
+        .locator(".rulePanel:visible")
+        .evaluate(
+          (el) =>
+            el.scrollHeight <= el.clientHeight &&
+            el.scrollWidth <= el.clientWidth,
+        ),
+    );
+  }
+  await h.keyboard.press("ArrowLeft");
+  await h.fill("#time", "999");
+  await h.click("#ruleTab0");
+  await click("rules");
+  await h.waitForSelector("#time:focus");
+  await h.fill("#time", "44");
+  await h.click("#ruleTab2");
+  await click("rules");
+  await h.waitForSelector(".ruleDrawer", { state: "hidden" });
+  await settings.click();
+  await h.click(".ruleReset");
+  await h.keyboard.press("Escape");
+  await settings.click();
+  await h.click("#ruleTab1");
+  assert.equal(await h.inputValue("#time"), "44");
+  await h.keyboard.press("Escape");
   await click("choose", p);
   await h.waitForSelector("[data-a=release]");
   assert(await p.locator(".buzz").isDisabled());

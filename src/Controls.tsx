@@ -136,7 +136,7 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
     set(r);
     if (!close) localStorage.setItem("host-rules", JSON.stringify(r));
   }
-  const fields = (extra: boolean) => (
+  const timerFields = (extra: boolean) => (
     <>
       <div className="timers">
         {timers
@@ -172,39 +172,138 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
           Время на ответ, выбор и ставку — подсказка ведущему.
         </small>
       )}
-      <div className="toggles">
-        {switches
-          .filter(
-            ([key]) =>
-              close ||
-              extra !== ["manual", "late", "penalty", "freePick"].includes(key),
-          )
-          .map(([key, title]) => (
-            <label key={key}>
-              <input
-                id={key}
-                type="checkbox"
-                checked={!!rules[key]}
-                onChange={(e) => change({ ...rules, [key]: e.target.checked })}
-              />
-              {title}
-            </label>
-          ))}
-      </div>
     </>
   );
+  const toggles = (extra: boolean) => (
+    <div className="toggles">
+      {switches
+        .filter(
+          ([key]) =>
+            extra !== ["manual", "late", "penalty", "freePick"].includes(key),
+        )
+        .map(([key, title]) => (
+          <label key={key}>
+            <input
+              id={key}
+              type="checkbox"
+              checked={!!rules[key]}
+              onChange={(e) => change({ ...rules, [key]: e.target.checked })}
+            />
+            {title}
+          </label>
+        ))}
+    </div>
+  );
+  const fields = (extra: boolean) => (
+    <>
+      {timerFields(extra)}
+      {toggles(extra)}
+    </>
+  );
+  const media = (
+    <>
+      {" "}
+      <div className="toggles">
+        {mediaOptions.map(([key, title]) => (
+          <label key={key}>
+            <input
+              id={key}
+              type="checkbox"
+              checked={!!rules[key]}
+              onChange={(e) => change({ ...rules, [key]: e.target.checked })}
+            />
+            {title}
+          </label>
+        ))}
+      </div>
+      <label>
+        После ошибки{" "}
+        <select
+          value={rules.rewind}
+          onChange={(e) => change({ ...rules, rewind: +e.target.value })}
+        >
+          <option value="0">С места паузы</option>
+          <option value="2">Назад на 2 с</option>
+          <option value="5">Назад на 5 с</option>
+          <option value="-1">С начала</option>
+        </select>
+      </label>
+      <label>
+        Сигналы табло
+        <select
+          aria-label="Сигналы табло"
+          value={rules.cueStyle || "classic"}
+          onChange={(e) =>
+            change({
+              ...rules,
+              cueStyle: e.target.value as Rules["cueStyle"],
+            })
+          }
+        >
+          <option value="classic">Классические</option>
+          <option value="soft">Мягкие</option>
+          <option value="arcade">Аркадные</option>
+          <option value="off">Без сигналов</option>
+        </select>
+      </label>
+      {(["mediaLevel", "cueLevel"] as const).map((key) => (
+        <label key={key}>
+          {key === "mediaLevel" ? "Медиа" : "Сигналы"} · {rules[key]}%{" "}
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={rules[key]}
+            onChange={(e) => change({ ...rules, [key]: +e.target.value })}
+          />
+        </label>
+      ))}
+    </>
+  );
+  const presetButtons = (
+    <div className="presets">
+      {Object.entries(presets).map(([name, value]) => (
+        <button
+          type="button"
+          key={name}
+          className={
+            Object.entries(value).every(
+              ([k, v]) => rules[k as keyof Rules] === v,
+            )
+              ? "chosen"
+              : ""
+          }
+          onClick={() => change(value)}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+  const [tab, selectTab] = useState(0);
+  const tabs = ["Правила", "Таймеры", "Медиа"] as const;
   return (
     <form
+      noValidate={!!close}
       onInvalidCapture={(e) => {
         if (!close) setTimeout(() => toggleAdvanced(true), 0);
         if (drawer.current?.contains(e.target as Node) && !drawer.current.open)
           drawer.current.showModal();
       }}
 
-      className="settings stack"
+      className={close ? "settings ruleForm" : "settings stack"}
       onSubmit={async (e) => {
         e.preventDefault();
         if (pending) return;
+        if (close) {
+          const invalid =
+            e.currentTarget.querySelector<HTMLInputElement>("input:invalid");
+          if (invalid) {
+            selectTab(1);
+            requestAnimationFrame(() => invalid.reportValidity());
+            return;
+          }
+        }
         if (!close && (!pack || !s.players.length))
           return report("Выберите пакет и добавьте игроков");
         const rounds = skipped.length
@@ -314,46 +413,92 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
           )}
         </>
       )}
-      <div className="row">
-        <h3>Правила</h3>
-        {close ? (
-          <small>Время в секундах</small>
-        ) : (
-          <button
-            type="button"
-            aria-expanded={advanced}
-            aria-controls="advancedRules"
-            data-a="advancedRules"
-            onClick={() => toggleAdvanced(!advanced)}
-          >
-            <Settings2 />
-            {advanced ? "Свернуть настройки" : "Настроить правила"}
-          </button>
-        )}
-      </div>
-      <div className="presets">
-        {Object.entries(presets).map(([name, value]) => (
-          <button
-            type="button"
-            key={name}
-            className={
-              Object.entries(value).every(
-                ([k, v]) => rules[k as keyof Rules] === v,
-              )
-                ? "chosen"
-                : ""
-            }
-            onClick={() => change(value)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div id="advancedRules" hidden={!close && !advanced}>
-        <div className="stack">
-          {fields(false)}
-          {!close && (
+      {close ? (
+        <>
+          <div className="ruleTabs" role="tablist" aria-label="Раздел правил">
+            {tabs.map((name, i) => (
+              <button
+                type="button"
+                key={name}
+                role="tab"
+                id={"ruleTab" + i}
+                aria-selected={tab === i}
+                aria-controls={"rulesPanel" + i}
+                tabIndex={tab === i ? 0 : -1}
+                onClick={() => selectTab(i)}
+                onKeyDown={(e) => {
+                  const next = (
+                    {
+                      ArrowRight: (i + 1) % tabs.length,
+                      ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                      Home: 0,
+                      End: tabs.length - 1,
+                    } as Record<string, number>
+                  )[e.key];
+                  if (next === undefined) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  selectTab(next);
+                  document.getElementById("ruleTab" + next)?.focus();
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {[
             <>
+              <h3>Набор правил</h3>
+              {presetButtons}
+              <h3>Участники и ответы</h3>
+              {toggles(false)}
+            </>,
+            <>
+              <h3>Время в секундах</h3>
+              {timerFields(false)}
+              <h3>Автопереходы</h3>
+              {toggles(true)}
+              <small>
+                Новые интервалы применятся со следующего этапа или после
+                перезапуска таймера.
+              </small>
+            </>,
+            <>
+              <h3>Мультимедиа и табло</h3>
+              {media}
+            </>,
+          ].map((content, i) => (
+            <div
+              key={tabs[i]}
+              role="tabpanel"
+              className="rulePanel"
+              id={"rulesPanel" + i}
+              aria-labelledby={"ruleTab" + i}
+              hidden={tab !== i}
+            >
+              {content}
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="row">
+            <h3>Правила</h3>
+            <button
+              type="button"
+              aria-expanded={advanced}
+              aria-controls="advancedRules"
+              data-a="advancedRules"
+              onClick={() => toggleAdvanced(!advanced)}
+            >
+              <Settings2 />
+              {advanced ? "Свернуть настройки" : "Настроить правила"}
+            </button>
+          </div>
+          {presetButtons}
+          <div id="advancedRules" hidden={!advanced}>
+            <div className="stack">
+              {fields(false)}
               <button
                 type="button"
                 className="extraRules"
@@ -386,101 +531,52 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
                   {fields(true)}
                 </div>
               </dialog>
-            </>
-          )}
-          <details className="mediaOptions">
-            <summary>Мультимедиа и табло</summary>
-            <div className="toggles">
-              {mediaOptions.map(([key, title]) => (
-                <label key={key}>
-                  <input
-                    id={key}
-                    type="checkbox"
-                    checked={!!rules[key]}
-                    onChange={(e) =>
-                      change({ ...rules, [key]: e.target.checked })
-                    }
-                  />
-                  {title}
-                </label>
-              ))}
+              <details className="mediaOptions">
+                <summary>Мультимедиа и табло</summary>
+                {media}{" "}
+              </details>
             </div>
-            <label>
-              После ошибки{" "}
-              <select
-                value={rules.rewind}
-                onChange={(e) => change({ ...rules, rewind: +e.target.value })}
-              >
-                <option value="0">С места паузы</option>
-                <option value="2">Назад на 2 с</option>
-                <option value="5">Назад на 5 с</option>
-                <option value="-1">С начала</option>
-              </select>
-            </label>
-            <label>
-              Сигналы табло
-              <select
-                aria-label="Сигналы табло"
-                value={rules.cueStyle || "classic"}
-                onChange={(e) =>
-                  change({
-                    ...rules,
-                    cueStyle: e.target.value as Rules["cueStyle"],
-                  })
-                }
-              >
-                <option value="classic">Классические</option>
-                <option value="soft">Мягкие</option>
-                <option value="arcade">Аркадные</option>
-                <option value="off">Без сигналов</option>
-              </select>
-            </label>
-            {(["mediaLevel", "cueLevel"] as const).map((key) => (
-              <label key={key}>
-                {key === "mediaLevel" ? "Медиа" : "Сигналы"} · {rules[key]}%{" "}
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={rules[key]}
-                  onChange={(e) => change({ ...rules, [key]: +e.target.value })}
-                />
-              </label>
-            ))}
-          </details>
-        </div>
-      </div>
-      {!close && (
-        <div className="roomReadiness preflight" role="status">
-          <strong>Перед стартом</strong>
-          <span>
-            {s.players.length
-              ? "На связи · " + connected + " из " + s.players.length
-              : "Добавьте игроков"}
-          </span>
-          <span>
-            Готовы {ready} из {s.players.length}
-          </span>
-          <span>{screens ? "Табло · " + screens : "Табло не подключено"}</span>
-          <span>
-            {screens
-              ? audible
-                ? "Сигналы включены · " + audible + " из " + screens
-                : "Включите звук на табло"
-              : "Можно играть на одном экране"}
-          </span>
-          <small>
-            {!pack || !s.players.length
-              ? "Для старта нужны пакет и игроки"
-              : "Остальные проверки не мешают начать игру"}
-          </small>
-        </div>
+          </div>
+          {!close && (
+            <div className="roomReadiness preflight" role="status">
+              <strong>Перед стартом</strong>
+              <span>
+                {s.players.length
+                  ? "На связи · " + connected + " из " + s.players.length
+                  : "Добавьте игроков"}
+              </span>
+              <span>
+                Готовы {ready} из {s.players.length}
+              </span>
+              <span>
+                {screens ? "Табло · " + screens : "Табло не подключено"}
+              </span>
+              <span>
+                {screens
+                  ? audible
+                    ? "Сигналы включены · " + audible + " из " + screens
+                    : "Включите звук на табло"
+                  : "Можно играть на одном экране"}
+              </span>
+              <small>
+                {!pack || !s.players.length
+                  ? "Для старта нужны пакет и игроки"
+                  : "Остальные проверки не мешают начать игру"}
+              </small>
+            </div>
+          )}
+        </>
       )}
       {close && (
-        <small>
-          Новые интервалы применятся со следующего этапа или после перезапуска
-          таймера.
-        </small>
+        <button
+          title="Вернуть стандартные настройки всех вкладок"
+          className="ruleReset"
+          type="button"
+          disabled={pending}
+          onClick={() => change(standard)}
+        >
+          По умолчанию
+        </button>
       )}
       <button
         type="submit"
@@ -508,7 +604,7 @@ export function SettingsButton({ s }: { s: View }) {
         <Settings2 /> Правила
       </button>
       <dialog
-        className="deskDrawer"
+        className="deskDrawer ruleDrawer"
         aria-label="Настройки игры"
         ref={ref}
         onClose={() => set(false)}
