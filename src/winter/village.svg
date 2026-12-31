@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 260" fill="none">
+  <defs>
+    <linearGradient id="drift" x2="0" y2="1">
+      <stop stop-color="#98d7eb"/><stop offset="1" stop-color="#477698"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffdf91" stop-opacity=".46"/><stop offset="1" stop-color="#ffb057" stop-opacity="0"/>
+    </radialGradient>
+    <g id="fir">
+      <path d="M-3 0v-22h6V0" fill="#192c49"/>
+      <path d="M0-130-23-80l10-3-20 37 15-4-25 41Q0 3 43-9L18-50l15 4-20-37 10 3Z" fill="#123551"/>
+      <path d="M0-130-24-80l17-10 6 6 8-11 17 15Zm-15 51-19 33 23-10 8 6 14-9 22 13-16-29 3 12-10-4-15 6-10-4-6 4Zm-5 34L-44-9l27-11 12 6 14-9 16 6 18 8-23-35 5 15-16-5-13 9-12-5-12 5Z" fill="#b5e5f3"/>
+    </g>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 0) scale(.8)"/>
+      <use href="#fir" transform="translate(50 3) scale(1.17)"/>
+      <use href="#fir" transform="translate(91 8) scale(.58)"/>
+    </g>
+    <g id="house">
+      <path fill="#894456" d="M-46 0v-55L0-98l46 43V0Z"/>
+      <path fill="#583752" d="M46 0v-55h58V0Z"/>
+      <path fill="#ad6570" d="M55-84v-26h13v30Z"/>
+      <path fill="#edfaff" d="M52-108v-6h19v6Z"/>
+      <path fill="#84bcdf" d="M0-102h67l48 48H46Z"/>
+      <path stroke="#effaff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M-54-51 0-102h66m-66 0 53 51h59"/>
+      <path fill="#ffdc84" d="M-32-41h18v27h-18zm46 0h18v27H14zm45 1h13v23H59zm22 0h13v23H81Z"/>
+      <circle cy="-65" r="8" fill="#ffe5a0"/>
+      <path stroke="#a9574f" stroke-width="2" d="M-23-41v27m46 0v-27m-55 12h18m28 0h18"/>
+      <circle r="77" cy="-29" fill="url(#light)"/>
+    </g>
+    <g id="star" fill="#ffdc7f">
+      <path d="M0-17 4-5 17 0 4 4 0 17-4 4-17 0-4-5Z"/>
+      <circle r="39" fill="url(#light)"/>
+    </g>
+  </defs>
+  <path fill="#244961" d="M0 68 118 140 233 96l166 74 119-42 228 54 199-78 105 27 180-64 110 64 100-77v206H0Z"/>
+  <path fill="#487996" d="M0 155Q140 100 380 175T850 160 1440 125v135H0Z"/>
+  <g opacity=".6">
+    <use href="#grove" transform="translate(280 169) scale(.55)"/>
+    <use href="#grove" transform="translate(416 200) scale(.39)"/>
+    <use href="#grove" transform="translate(840 185) scale(.5)"/>
+    <use href="#grove" transform="translate(899 169) scale(.38)"/>
+    <use href="#grove" transform="translate(1270 151) scale(.7)"/>
+  </g>
+  <path fill="url(#drift)" d="M0 159Q170 130 410 192T900 166 1440 150v110H0Z"/>
+  <use href="#house" transform="translate(223 185) scale(.77)"/>
+  <use href="#grove" transform="translate(60 195) scale(1.12)"/>
+  <use href="#house" transform="translate(973 174) scale(.56)"/>
+  <use href="#house" transform="translate(1140 176)"/>
+  <use href="#grove" transform="translate(1240 195) scale(.8)"/>
+  <path fill="#d7f2fc" d="M0 180Q220 161 495 216T1000 178 1440 184v76H0Z"/>
+  <use href="#fir" transform="translate(400 223) scale(.63)"/>
+  <use href="#fir" transform="translate(455 220) scale(.4)"/>
+  <use href="#fir" transform="translate(1051 218) scale(1.39)"/>
+  <use href="#star" x="1051" y="37"/>
+  <path stroke="#ffda76" stroke-linecap="round" stroke-width="6" stroke-dasharray="1 13" d="M1037 75q10 6 26-4m-37 45q32-4 47-15m-60 49q43-1 75-18m-78 40q35 13 83 0"/>
+  <path fill="url(#drift)" d="M0 183Q316 182 563 236T1023 213 1440 198v62H0Z"/>
+  <use href="#grove" transform="translate(-43 265) scale(1.64)"/>
+  <use href="#grove" transform="translate(1296 269) scale(1.46)"/>
+  <use href="#fir" transform="translate(275 259) scale(.9)"/>
+  <use href="#fir" transform="translate(338 261) scale(.55)"/>
+  <use href="#fir" transform="translate(1170 258) scale(.72)"/>
+  <path fill="#183c57" d="M0 211Q145 210 454 260H0Zm1440 6q-201 9-407 43h407Z"/>
+</svg>

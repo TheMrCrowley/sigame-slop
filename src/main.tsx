@@ -10,7 +10,7 @@ import {
   Palette,
   Volume2,
   VolumeX,
-  ChevronsRight,
+  TreePine,
 } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { Lobby, Home } from "./Lobby";
@@ -21,6 +21,7 @@ import { Game } from "./Game";
 import { connect, useGame, report, screen, inRoom, code, sound } from "./store";
 import "./style.css";
 import "./foundation.css";
+import "./winter/winter.css";
 import { Audience, KeepAwake } from "./Audience";
 import { displayMode } from "./store";
 
@@ -110,7 +111,7 @@ function Header() {
   return (
     <header>
       <a className="inline-flex items-center gap-2" href="/">
-        <ChevronsRight />
+        <TreePine />
         ИМПУЛЬС
       </a>
       <div className="flex flex-wrap gap-2">

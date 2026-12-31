@@ -1,0 +1,94 @@
+/* Keep the landscape behind the interface, even when the keyboard opens. */
+body:has(.entry, .shared) {
+  background-image:
+    url("./snow.svg?no-inline"),
+    radial-gradient(ellipse at 68% 100%, var(--glow), transparent 68%),
+    linear-gradient(165deg, var(--glow) -45%, var(--bg) 60%);
+  background-size:
+    290px auto,
+    cover,
+    cover;
+  background-attachment: fixed;
+}
+
+body:has(.entry, .shared)::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 18.06vw;
+  background: url("./village.svg?no-inline") center bottom / 100% auto no-repeat;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media (min-aspect-ratio: 2/1) {
+  body:has(.entry, .shared)::before {
+    mask-image: linear-gradient(transparent, black 65%);
+    max-height: 34dvh;
+  }
+}
+
+@media (max-width: 720px) {
+  body:has(.entry, .shared)::before {
+    height: min(25dvh, 48vw);
+    background-position: 90% bottom;
+    background-size: auto 100%;
+  }
+}
+
+body:has(.entry) header {
+  background: url("./lights.svg?no-inline") 50% top / min(36vw, 360px) auto
+    no-repeat;
+}
+
+.entryForm,
+.shared .panel.stack {
+  background-image: url("./lights.svg?no-inline");
+  background-position: right top;
+  background-size: min(16vw, 180px) auto;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 840px) {
+  body:has(.entry) header {
+    background: none;
+  }
+  .entryForm,
+  .shared .panel.stack {
+    background-size: 92px auto;
+  }
+}
+
+@media (min-width: 841px) {
+  .entryForm {
+    background-image: none;
+  }
+}
+
+/* A shallow strand stays above the controls on compact screens. */
+body:has(.audience, .desk, .broadcast)::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 5px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8px 0, #ffd87b 3px, transparent 4px),
+    radial-gradient(circle at 42px 0, #ff8591 3px, transparent 4px),
+    radial-gradient(circle at 76px 0, #8dead8 3px, transparent 4px);
+  background-size: 102px 5px;
+}
+
+.board .line button:not(:disabled, .spent) {
+  position: relative;
+}
+.board .line button:not(:disabled, .spent)::after {
+  content: "";
+  position: absolute;
+  inset: 4% 2% auto auto;
+  width: min(20%, 1.1em);
+  height: 34%;
+  background: url("./flake.svg?no-inline") right top / contain no-repeat;
+  opacity: 0.26;
+  pointer-events: none;
+}

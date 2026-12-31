@@ -95,14 +95,16 @@ const server = http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url || "/", "http://localhost"),
       path = u.pathname;
-    if (path === "/" || /^\/assets\/[\w.-]+\.(js|css)$/.test(path)) {
+    if (path === "/" || /^\/assets\/[\w.-]+\.(js|css|svg)$/.test(path)) {
       res.setHeader(
         "Content-Type",
         (path === "/"
           ? "text/html"
           : path.endsWith(".js")
             ? "text/javascript"
-            : "text/css") + ";charset=utf-8",
+            : path.endsWith(".svg")
+              ? "image/svg+xml"
+              : "text/css") + ";charset=utf-8",
       );
       res.end(
         fs.readFileSync(

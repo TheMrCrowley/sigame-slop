@@ -41,6 +41,17 @@ async function scan(page) {
   }
   const click = (p, a) => p.click("[data-a=" + a + "]");
   await h.goto(base);
+  await h.waitForSelector(".entry");
+  // Exercise the real asset route and CSP for the winter illustration.
+  await h.evaluate(async () => {
+    const background = getComputedStyle(
+      document.body,
+      "::before",
+    ).backgroundImage;
+    const image = new Image();
+    image.src = background.match(/^url\("(.+)"\)$/)[1];
+    await image.decode();
+  });
   await click(h, "create");
   await h.waitForSelector("#local");
   await tv.goto(h.url() + "&screen");
