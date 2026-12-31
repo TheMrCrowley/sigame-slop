@@ -502,7 +502,9 @@ export function command(
     );
     const v = at(x);
     if (r.turn === null)
-      r.left = r.waiting ? questionTime(r) : Math.max(3000, r.until - now);
+      r.left = r.waiting
+        ? questionTime(r)
+        : Math.max(0, r.until - Math.max(now, r.readyAt));
     r.turn = x;
     r.waiting = false;
     r.until = 0;
@@ -703,9 +705,8 @@ export function command(
       }
     }
     if (r.stage === "play" && (a === "resume" || a === "judge")) {
-      r.readyAt = now;
       setTimer(r);
-      r.duration = r.until - now;
+      r.duration = r.left;
       resumeMedia(r, a === "judge");
     }
     if (old !== "answer" && r.stage === "answer") {

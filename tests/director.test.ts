@@ -51,6 +51,38 @@ test.each(["Без риска", "Секрет", "Ставка"])("Таймер �
     expect(r.deadline).toBe(Date.now() + duration + 5000);
   }
 });
+test.each([520, 4500])(
+  "Остаток %i мс после ошибки и снятия нажатия",
+  (left) => {
+    for (const forced of [false, true]) {
+      for (const wrong of [false, true]) {
+        const { r, host, a } = setup();
+        command(r, a, "choose", 0);
+        vi.advanceTimersByTime(r.until - Date.now() - left);
+        if (forced) command(r, host, "force", 0);
+        else command(r, a, "buzz", 0);
+        vi.advanceTimersByTime(6000);
+        if (wrong) command(r, host, "judge", false);
+        else command(r, host, "resume", null);
+        expect(r.players[0].miss).toBe(wrong);
+        expect(r.duration).toBe(left);
+        expect(due(r) - Date.now()).toBe(left);
+        vi.advanceTimersByTime(left - 1);
+        expect(expire(r)).toBe(false);
+        vi.advanceTimersByTime(1);
+        expect(expire(r)).toBe(true);
+        expect(r.stage).toBe("answer");
+      }
+    }
+  },
+);
+test("Назначение до сигнала не добавляет задержку к времени игры", () => {
+  const { r, host, a } = setup({ delay: 3 });
+  command(r, a, "choose", 0);
+  command(r, host, "force", 1);
+  command(r, host, "resume", null);
+  expect(due(r) - Date.now()).toBe(30000);
+});
 test("Пауза замораживает нажатия и переносит сроки", () => {
   const { r, host, a } = setup({ delay: 3 });
   command(r, a, "choose", 0);

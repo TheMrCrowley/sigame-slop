@@ -45,6 +45,12 @@ export function update(
     r.stage = "answer";
     r.until = 0;
   };
+  const resumeBuzzers = () => {
+    r.questionId = id();
+    r.turn = null;
+    r.readyAt = Date.now();
+    r.until = r.readyAt + r.left;
+  };
   if (a === "join" || a === "add") {
     check(
       (stage === "lobby" ||
@@ -74,18 +80,18 @@ export function update(
     return update(r, r.host, "pick", { i: x, links: {} });
   }
   if (a === "buzz") {
-    const i = host ? x : me;
+    const i = host ? x : me,
+      now = Date.now();
     check(
       stage === "play" &&
         !r.final &&
         !r.q?.collective &&
         r.turn === null &&
         !r.waiting &&
-        Date.now() < r.until &&
+        now < r.until &&
         !player(i).miss,
     );
-    const now = Date.now(),
-      v = player(i);
+    const v = player(i);
     check((v.lock ?? 0) <= now, "Фальстарт. Дождитесь разблокировки");
     if (now < r.readyAt) {
       v.lock = r.readyAt + r.rules.lockSeconds * 1000;
@@ -296,18 +302,12 @@ export function update(
         if (r.rules.penalty && !r.q?.noRisk) v.score -= r.cost;
       }
       if (x || r.q?.kind || p.every((v) => v.miss)) reveal();
-      else {
-        r.questionId = id();
-        r.turn = null;
-        r.until = Date.now() + Math.max(3000, r.left);
-      }
+      else resumeBuzzers();
       break;
     }
     case "resume":
       check(stage === "play" && !r.final && !r.q?.kind && r.turn !== null);
-      r.questionId = id();
-      r.turn = null;
-      r.until = Date.now() + Math.max(3000, r.left);
+      resumeBuzzers();
       break;
     case "reveal":
       check(stage === "play" && (r.final || r.turn === null || r.q?.kind));
