@@ -40,7 +40,6 @@ export const standard: Rules = {
   videoScores: true,
   autoRound: false,
   manual: false,
-  freePick: false,
   late: false,
 };
 const presets: Record<string, Rules> = {
@@ -64,7 +63,6 @@ const presets: Record<string, Rules> = {
     penalty: false,
     choice: 0,
     respond: 10,
-    freePick: true,
     late: true,
   },
 };
@@ -83,8 +81,6 @@ const switches = [
   ["manual", "Открывать кнопки вручную"],
   ["autoNext", "Возвращаться к табло автоматически"],
   ["autoRound", "Завершать разыгранный раунд"],
-
-  ["freePick", "Разрешить выбор всем игрокам"],
   ["late", "Разрешить вход по коду во время игры"],
 ] as const;
 const mediaOptions = [
@@ -180,8 +176,7 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
     <div className="toggles">
       {switches
         .filter(
-          ([key]) =>
-            extra !== ["manual", "late", "penalty", "freePick"].includes(key),
+          ([key]) => extra !== ["manual", "late", "penalty"].includes(key),
         )
         .map(([key, title]) => (
           <label key={key}>

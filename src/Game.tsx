@@ -14,9 +14,7 @@ export function Board({ s }: Props) {
   const rows: { theme: string; indices: number[] }[] = [];
   const turn = s.players[s.chooser],
     final = s.board?.[0]?.final,
-    mine =
-      (turn?.me || (s.rules?.freePick && s.players.some((v) => v.me))) &&
-      !final;
+    mine = turn?.me && !final;
   const media = useGame((x) => x.media);
   const [picked, pick] = useState<number | null>(null);
   const [layout, change] = useState<"auto" | "grid" | "tiles">("auto");

@@ -85,16 +85,45 @@ test("Переход по таймеру к следующему раунду", 
   expect(r.round).toBe(1);
   expect(r.stage).toBe("board");
 });
-test("Смена роли, вход после старта и свободный выбор", () => {
-  const { r, host, b } = setup({ freePick: true, late: true });
+test("Смена роли и вход после старта", () => {
+  const { r, host, a, b } = setup({ late: true });
   command(r, "guest", "join", "Саша");
   expect(r.players).toHaveLength(3);
-  command(r, b, "choose", 1);
+  command(r, a, "choose", 1);
   command(r, host, "demote", 1);
   expect(state(r, b).removed).toBe("watch");
   expect(() => command(r, b, "buzz", 0)).toThrow();
   command(r, host, "kick", 1);
   expect(r.players).toHaveLength(1);
+});
+test.each([true, false])("Выбор только по ходу, медиа %s", (media) => {
+  const { r, host, a, b } = setup();
+  Object.assign(r.rules, { freePick: true });
+  const q = r.rounds[0].items[0];
+  Object.assign(q, { kind: "Без риска", noRisk: true });
+  if (media) q.front = [{ ref: "pic", type: "image" }];
+  expect(() => command(r, b, "choose", 0)).toThrow();
+  expect(r.pending).toBeNull();
+  command(r, host, "pass", 1);
+  expect(() => command(r, a, "choose", 0)).toThrow();
+  command(r, b, "choose", 0);
+  if (media) {
+    expect(r.pending).toBe(0);
+    command(r, host, "pick", { i: 0, links: { pic: "url" } });
+  }
+  expect(r.pickedBy).toBe("Борис");
+  expect(r.turn).toBe(1);
+  command(r, host, "judge", false);
+  command(r, host, "next", null);
+  expect(r.chooser).toBe(1);
+  Object.assign(r.rounds[0].items[1], {
+    kind: "Секрет",
+    secret: { exclude: true, min: 100, max: 100 },
+  });
+  command(r, host, "pick", { i: 1, links: {} });
+  expect(() => command(r, host, "assign", { i: 1, value: 100 })).toThrow();
+  command(r, host, "assign", { i: 0, value: 100 });
+  expect(r.turn).toBe(0);
 });
 test("Выбор первого игрока сохраняется после перестановки", () => {
   const r = room();

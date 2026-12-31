@@ -60,7 +60,6 @@ export type Rules = {
   revealTogether?: boolean;
   effects?: boolean;
   videoScores?: boolean;
-  freePick?: boolean;
   late?: boolean;
 };
 export type Stage =

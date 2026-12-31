@@ -61,10 +61,7 @@ export function update(
   }
   if (a === "choose") {
     check(
-      stage === "board" &&
-        (me === r.chooser || r.rules.freePick) &&
-        me >= 0 &&
-        r.pending == null,
+      stage === "board" && me === r.chooser && me >= 0 && r.pending == null,
     );
     const t = r.rounds[r.round],
       q = t.items[x];
