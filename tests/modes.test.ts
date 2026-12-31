@@ -83,6 +83,34 @@ test.each([true, false])("Без риска, вердикт %s", (ok) => {
   command(r, r.host, "judge", ok);
   expect(r.players[0].score).toBe(ok ? 200 : 0);
 });
+test.each([true, false])("Передача секрета обязательна · %s", (exclude) => {
+  const r = play({
+    kind: "Секрет",
+    secret: {
+      publicPrice: false,
+      exclude,
+      min: 100,
+      max: 300,
+      step: 100,
+      theme: "Кино",
+    },
+  });
+  for (const key of [r.players[0].token, r.players[1].token, "guest"]) {
+    const view = state(r, key);
+    expect(view.question?.mustPassSecret).toBe(exclude);
+    expect(view.question?.secret).toBeUndefined();
+    expect(view.question?.theme).not.toBe("Кино");
+    expect(view.cost).toBe(0);
+  }
+  if (exclude) {
+    expect(() => command(r, r.host, "assign", { i: 0, value: 100 })).toThrow();
+    command(r, r.host, "remove", 1);
+    expect(state(r, "guest").question?.mustPassSecret).toBe(false);
+  }
+  command(r, r.host, "assign", { i: 0, value: 100 });
+  expect(r.turn).toBe(0);
+  expect(state(r, "guest").question?.theme).toBe("Кино");
+});
 test.each([true, false])("Секрет, цена открыта %s", (publicPrice) => {
   const r = play({
     kind: "Секрет",

@@ -19,6 +19,9 @@ export type Command =
       "advance" | "begin" | "resume" | "reveal" | "next" | "reset",
       null | undefined,
     ];
+function mustPassSecret(r: Room) {
+  return r.players.length > 1 && !!r.q?.secret?.exclude;
+}
 export function questionTime(r: Room) {
   return 1000 * (r.q?.seconds || (r.final ? r.rules.final : r.rules.time));
 }
@@ -267,9 +270,9 @@ export function update(
       );
       player(x.i);
       if (r.q?.secret) {
-        const { exclude, min, max, step } = r.q.secret;
+        const { min, max, step } = r.q.secret;
         check(
-          !exclude || p.length === 1 || x.i !== r.chooser,
+          !mustPassSecret(r) || x.i !== r.chooser,
           "Передайте другому игроку",
         );
         check(
@@ -464,6 +467,7 @@ export function state(r: Room, k: string): View {
       collective,
       answerMode: q.collective,
       noRisk: q.noRisk,
+      mustPassSecret: r.stage === "special" ? mustPassSecret(r) : undefined,
       ...(host ? { secret: q.secret, deviation: q.deviation } : {}),
       theme:
         (host || r.stage !== "special" ? q.secret?.theme : undefined) ||

@@ -160,6 +160,7 @@ export type View = {
     | (Omit<Question, "price"> & {
         /** Input format survives final scoring rules. */
         answerMode?: Question["collective"];
+        mustPassSecret?: boolean;
       })
     | null;
 };

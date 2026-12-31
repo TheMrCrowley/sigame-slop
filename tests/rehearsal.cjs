@@ -68,7 +68,8 @@ async function rehearse(browser, blue) {
   const h = await page(1366, 768),
     tv = await page(1280, 720),
     p = await page(375, 720),
-    other = await page(320, 640);
+    other = await page(320, 640),
+    viewer = await page(375, 720);
   h.on("dialog", (dialog) => dialog.accept());
   const click = (name) => action(h, name).first().click();
   await h.goto("http://localhost:" + port);
@@ -76,6 +77,8 @@ async function rehearse(browser, blue) {
   await h.waitForSelector("#local");
   await tv.goto(h.url() + "&screen");
   await tv.waitForSelector("#qr");
+  await viewer.goto(h.url());
+  await action(viewer, "watch").click();
   for (const [tab, name] of [
     [p, "Аня"],
     [other, "Борис"],
@@ -89,6 +92,33 @@ async function rehearse(browser, blue) {
   await h.waitForSelector(".preview");
   await click("start");
   await click("advance");
+  for (const [price, mustPass, theme] of [
+    [200, true, "Геометрия"],
+    [300, false, "Время"],
+  ]) {
+    await h.getByRole("button", { name: "Назначение · " + price }).click();
+    const hint = mustPass
+      ? "Передайте вопрос другому игроку"
+      : "Можно оставить себе или передать";
+    for (const tab of [h, p, other, viewer, tv]) {
+      await tab.getByText(hint, { exact: true }).waitFor();
+    }
+    assert.equal(
+      await h.locator("#target option").first().isDisabled(),
+      mustPass,
+    );
+    assert.equal(await h.inputValue("#target"), mustPass ? "1" : "0");
+    const heading = tv.locator(".airTop b");
+    const cost = mustPass ? "300" : "600";
+    assert.equal(
+      (await heading.innerText()).trim(),
+      mustPass ? "Назначение" : "Назначение · 600",
+    );
+    await click("assign");
+    await heading.filter({ hasText: theme + " · " + cost }).waitFor();
+    await click(mustPass ? "no" : "yes");
+    await click("next");
+  }
   await h.getByRole("button", { name: "Для всех · 300" }).click();
   await p.waitForSelector(".pinTarget img");
   await tv.waitForSelector(".stillImage img");
@@ -110,7 +140,7 @@ async function rehearse(browser, blue) {
   await p.waitForSelector(".pinTarget");
   await click("reveal");
   await checkPoint(tv, 0.75, 0.25);
-  await Promise.all([h, p, other, tv].map((tab) => tab.close()));
+  await Promise.all([h, p, other, tv, viewer].map((tab) => tab.close()));
 }
 
 (async () => {
@@ -118,7 +148,7 @@ async function rehearse(browser, blue) {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     for (const blue of [false, true]) await rehearse(browser, blue);
-    console.log("Rehearsal: point alignment OK");
+    console.log("Rehearsal: secret assignment, point alignment OK");
   } finally {
     await browser.close();
   }

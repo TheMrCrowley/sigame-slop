@@ -256,7 +256,7 @@ export function Parts({
 }
 export function Special({ s }: Props) {
   const secret = s.question?.secret;
-  const exclude = secret?.exclude && s.players.length > 1;
+  const exclude = s.question?.mustPassSecret;
   const fixed = !!secret?.max && secret.min === secret.max;
   return (
     <>
@@ -264,9 +264,9 @@ export function Special({ s }: Props) {
         {s.question?.kind === "Секрет"
           ? s.players.length === 1
             ? "Вопрос единственному игроку"
-            : secret && !exclude
-              ? "Выберите отвечающего"
-              : "Передайте вопрос другому игроку"
+            : exclude
+              ? "Передайте вопрос другому игроку"
+              : "Можно оставить себе или передать"
           : "Назовите ставки вслух"}
       </h3>
       {s.host && (
