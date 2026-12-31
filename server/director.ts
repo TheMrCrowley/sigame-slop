@@ -1,5 +1,12 @@
+import { readingSpeeds } from "../src/reading";
 import type { Action, Rules, Playback } from "../src/model";
-import { type Command, update, questionTime } from "./game";
+import {
+  type Command,
+  update,
+  questionTime,
+  readingTime,
+  startQuestionClock,
+} from "./game";
 import { id, check, reconcileSeats, type Room, type UndoStep } from "./room";
 
 export function record(r: Room, text: string) {
@@ -9,6 +16,11 @@ function publish(r: Room, text: string) {
   r.feed = [{ at: Date.now(), text }, ...(r.feed || [])].slice(0, 150);
 }
 function validate(rules: Rules) {
+  if (rules.readingSpeed !== undefined && rules.readingSpeed !== 0)
+    check(
+      readingSpeeds.includes(rules.readingSpeed),
+      "Недопустимая скорость чтения",
+    );
   for (const n of [rules.mediaLevel, rules.cueLevel])
     if (n !== undefined) check(Number.isFinite(n) && n >= 0 && n <= 100);
   if (rules.rewind !== undefined) check([-1, 0, 2, 5].includes(rules.rewind));
@@ -251,7 +263,6 @@ export function finishMedia(r: Room) {
   return true;
 }
 function openQuestion(r: Room) {
-  r.readingDuration = r.rules.delay * 1000;
   r.waiting = !!r.rules.manual && !r.final && !r.q?.kind;
   if (r.waiting) {
     r.readyAt = 0;
@@ -275,11 +286,11 @@ function timer(r: Room, extend = false) {
       r.duration = (r.duration || 0) + plus;
     } else {
       if (r.readyAt > now) {
-        const next = now + r.rules.delay * 1000;
+        r.readingDuration = readingTime(r);
+        const next = now + r.readingDuration;
         for (const p of r.players)
           if (p.lock && p.lock > now) p.lock += next - r.readyAt;
         r.readyAt = next;
-        r.readingDuration = r.rules.delay * 1000;
       }
       r.duration = questionTime(r);
       r.until = Math.max(r.readyAt, now) + r.duration;
@@ -543,8 +554,7 @@ export function command(
     if (r.q.collective) for (const v of p) delete v.reply;
     if (!r.q.kind) r.turn = null;
     r.questionId = id();
-    r.readyAt = now + (r.q.kind ? 0 : r.rules.delay * 1000);
-    r.until = r.readyAt + questionTime(r);
+    startQuestionClock(r, now);
     openQuestion(r);
     if (r.q.kind && !r.q.collective) {
       r.until = 0;
@@ -699,16 +709,16 @@ export function command(
         r.q.theme +
         (r.q.secret && !r.q.secret.publicPrice ? " · Секрет" : " " + r.cost);
       r.waiting = false;
-      r.readyAt = 0;
       if (r.stage === "play") {
-        r.readyAt = now + (r.q.kind ? 0 : r.rules.delay * 1000);
-        r.until = r.readyAt + questionTime(r);
         openQuestion(r);
         if (r.q.noRisk) {
           r.until = 0;
           setTimer(r, responseSeconds(r));
         }
-      } else setTimer(r, r.rules.stake);
+      } else {
+        r.readyAt = 0;
+        setTimer(r, r.rules.stake);
+      }
     }
     if (r.stage === "play" && (a === "begin" || a === "assign")) {
       openQuestion(r);

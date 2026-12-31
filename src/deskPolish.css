@@ -640,3 +640,13 @@ body dialog.sessionTools {
     font-size: 14px;
   }
 }
+.rulePanel .readingSpeed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rulePanel .readingSpeed select {
+  max-width: 100%;
+}

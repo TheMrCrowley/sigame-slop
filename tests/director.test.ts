@@ -393,3 +393,44 @@ test("Пас недоступен для письменного вопроса �
   command(r, a, "choose", 1);
   expect(() => command(r, a, "decline", 0)).toThrow();
 });
+
+test("Скорость чтения задаёт общий сигнал по длине текста, без медиа и вариантов", () => {
+  const { r, host, a } = setup({ readingSpeed: 10, delay: 1 });
+  r.rounds[0].items[0].front = [
+    { s: "Первая строка" },
+    { ref: "picture", type: "image" },
+    { s: "И вторая" },
+    { choice: "A", s: "Вариант ответа" },
+  ];
+  command(r, host, "pick", { i: 0, links: {} });
+  expect(r.readyAt - Date.now()).toBe(2100);
+  expect(state(r, a).readingDuration).toBe(2100);
+  command(r, host, "rules", { ...r.rules, readingSpeed: 20 });
+  expect(r.readyAt - Date.now()).toBe(2100);
+  command(r, host, "restart", null);
+  expect(r.readyAt - Date.now()).toBe(1050);
+  command(r, host, "extend", null);
+  expect(r.readingDuration).toBe(6050);
+  command(r, host, "repeat", null);
+  expect(r.readingDuration).toBe(1050);
+  vi.advanceTimersByTime(1050);
+  command(r, a, "buzz", 0);
+  expect(r.turn).toBe(0);
+});
+
+test("Скорость чтения ограничена, при отсутствии текста остаётся обычная задержка", () => {
+  const { r, a, host } = setup({ readingSpeed: 15, delay: 2 });
+  expect(() =>
+    command(r, host, "rules", { ...r.rules, readingSpeed: -10 }),
+  ).toThrow();
+  r.rounds[0].items[0].front = [{ s: "я".repeat(900) }];
+  command(r, a, "choose", 0);
+  expect(r.readingDuration).toBe(30000);
+  r.q!.front = [{ ref: "photo", type: "image" }];
+  command(r, host, "repeat", null);
+  expect(r.readingDuration).toBe(2000);
+  command(r, host, "rules", { ...r.rules, manual: true });
+  command(r, host, "repeat", null);
+  expect(r.waiting).toBe(true);
+  expect(r.readyAt).toBe(0);
+});

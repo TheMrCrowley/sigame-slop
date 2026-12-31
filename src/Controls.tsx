@@ -1,3 +1,4 @@
+import { readingSpeeds } from "./reading";
 import { canPass } from "./QuestionCue";
 import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
@@ -20,6 +21,7 @@ export const standard: Rules = {
   time: 30,
   final: 60,
   delay: 3,
+  readingSpeed: 0,
   penalty: true,
   lockSeconds: 2,
   respond: 5,
@@ -168,9 +170,34 @@ export function RulesForm({ s, close }: { s: View; close?: () => void }) {
           </label>
         ))}
       </div>
+      <label className="readingSpeed">
+        Скорость чтения
+        <select
+          id="readingSpeed"
+          value={rules.readingSpeed ?? 0}
+          disabled={rules.manual}
+          onChange={(e) =>
+            change({ ...rules, readingSpeed: Number(e.target.value) })
+          }
+        >
+          <option value="0">По таймеру «До сигнала»</option>
+          {readingSpeeds.map((speed) => (
+            <option key={speed} value={speed}>
+              {speed} знаков/с
+            </option>
+          ))}
+        </select>
+      </label>
       <small>
-        0 отключает отсчёт. Блокировка за фальстарт начинается с сигнала. Время
-        на ответ, выбор и ставку — подсказка ведущему.
+        {rules.manual
+          ? "Сигнал даёт ведущий. Скорость чтения не применяется."
+          : rules.readingSpeed
+            ? "Для текста время до сигнала зависит от длины вопроса (до 30 с). Без текста действует таймер «До сигнала»."
+            : "Заливка длится до сигнала. При нуле кнопки открываются сразу."}
+      </small>
+      <small>
+        Блокировка за фальстарт начинается с сигнала. Время на ответ, выбор и
+        ставку — подсказка ведущему.
       </small>
     </>
   );

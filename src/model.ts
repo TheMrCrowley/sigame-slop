@@ -37,6 +37,7 @@ export type Rules = {
   time: number;
   final: number;
   delay: number;
+  readingSpeed?: number;
   lockSeconds: number;
   penalty: boolean;
   respond?: number;

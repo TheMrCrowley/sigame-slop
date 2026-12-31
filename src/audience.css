@@ -1316,17 +1316,29 @@ main > .audience:has(> nav) {
   background: #ffcd7c;
   transition: transform 100ms linear;
 }
-.readingWord {
-  color: var(--bg);
-  background: var(--tone);
-  border-radius: 0.15em;
-  box-decoration-break: clone;
+.readingFill {
+  background-image: linear-gradient(
+    to right,
+    var(--tone) calc(50% - 1px),
+    #f5f7ff calc(50% + 1px)
+  );
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  background-clip: text;
+  box-decoration-break: slice;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .readingFill {
+    background: none;
+    color: inherit;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .signalBar > div {
     transition: none;
   }
-  .readingWord {
+  .readingFill {
     color: inherit;
     background: none;
   }

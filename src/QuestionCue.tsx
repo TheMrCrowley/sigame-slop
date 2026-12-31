@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from "react";
+import { textLength } from "./reading";
+import { useGame } from "./store";
 import type { Part, Player, View } from "./model";
 
 export function canPass(s: View, player: Player, now: number) {
@@ -31,21 +34,27 @@ export function readingCue(s: View, remaining: number) {
     matchMedia("(prefers-reduced-motion: reduce)").matches
   )
     return;
-  const text =
-    s.question?.front.filter((p) => p.s && !p.ref && !p.choice) ?? [];
-  const length = text.reduce((sum, p) => sum + p.s!.length, 0);
-  let index = Math.floor((1 - remaining) * length);
-  for (const part of text) {
-    const value = part.s!;
-    if (index < value.length) {
-      while (index > 0 && /\s/.test(value[index])) index--;
-      let end = index;
-      while (index > 0 && !/\s/.test(value[index - 1])) index--;
-      while (end < value.length && !/\s/.test(value[end])) end++;
-      return { part, start: index, end };
-    }
-    index -= value.length;
-  }
+  const duration = s.readingDuration ?? (s.rules?.delay ?? 0) * 1000;
+  const parts = s.question?.front ?? [];
+  const lengths = parts.map(textLength);
+  const total = lengths.reduce((sum, n) => sum + n, 0);
+  if (!total || !duration) return;
+  const timings = new Map<
+    Part,
+    { start: number; duration: number; paused?: number }
+  >();
+  let index = 0;
+  parts.forEach((part, i) => {
+    const length = lengths[i];
+    if (!length) return;
+    timings.set(part, {
+      start: s.readyAt - duration + (duration * index) / total,
+      duration: (duration * length) / total,
+      paused: s.paused,
+    });
+    index += length;
+  });
+  return timings;
 }
 
 export function QuestionText({
@@ -55,13 +64,26 @@ export function QuestionText({
   part: Part;
   cue?: ReturnType<typeof readingCue>;
 }) {
-  if (cue?.part !== part || !part.s) return part.s;
+  const ref = useRef<HTMLSpanElement>(null);
+  const { start, duration, paused } = cue?.get(part) ?? {};
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || start === undefined || !duration) return;
+    const fill = node.animate(
+      [{ backgroundPositionX: "100%" }, { backgroundPositionX: "0%" }],
+      { duration, fill: "both", easing: "linear" },
+    );
+    // A delay keeps subsequent text blocks unfilled until their turn.
+    const now = paused || Date.now() + useGame.getState().offset;
+    fill.currentTime = now - start;
+    if (paused) fill.pause();
+    return () => fill.cancel();
+  }, [start, duration, paused]);
+  if (!duration) return part.s;
   return (
-    <>
-      {part.s.slice(0, cue.start)}
-      <span className="readingWord">{part.s.slice(cue.start, cue.end)}</span>
-      {part.s.slice(cue.end)}
-    </>
+    <span className="readingFill" ref={ref}>
+      {part.s}
+    </span>
   );
 }
 

@@ -85,7 +85,14 @@ const server = require("child_process").spawn(
     await t.locator("[data-a=choose]").last().click();
     const bar = observer.getByRole("progressbar", { name: "До сигнала" });
     await bar.waitFor();
-    await observer.waitForSelector(".readingWord");
+    await observer.waitForSelector(".readingFill");
+    await observer.waitForFunction(() => {
+      const fill = document.querySelector(".readingFill");
+      if (!fill) return false;
+      const style = getComputedStyle(fill);
+      const position = parseFloat(style.backgroundPositionX);
+      return style.backgroundClip === "text" && position > 0 && position < 100;
+    });
     assert.equal(await observer.locator("[data-a=decline]").count(), 0);
     await bar.waitFor({ state: "detached" });
     await Promise.all([click(t, "decline"), click(p, "decline")]);

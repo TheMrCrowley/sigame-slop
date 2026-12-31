@@ -1,3 +1,4 @@
+import { textLength } from "../src/reading";
 import type { Pack, Rules, Part, View } from "../src/model";
 import { id, check, type Room } from "./room";
 import os from "node:os";
@@ -22,6 +23,22 @@ export type Command =
 function mustPassSecret(r: Room) {
   return r.players.length > 1 && !!r.q?.secret?.exclude;
 }
+export function readingTime(r: Room) {
+  if (r.final || r.q?.kind || r.rules.manual) return 0;
+  const speed = r.rules.readingSpeed;
+  if (speed && r.q) {
+    const length = r.q.front.reduce((sum, part) => sum + textLength(part), 0);
+    if (length) return Math.min(30000, Math.ceil((length * 1000) / speed));
+  }
+  return r.rules.delay * 1000;
+}
+
+export function startQuestionClock(r: Room, now: number) {
+  r.readingDuration = readingTime(r);
+  r.readyAt = now + r.readingDuration;
+  r.until = r.readyAt + questionTime(r);
+}
+
 export function questionTime(r: Room) {
   return 1000 * (r.q?.seconds || (r.final ? r.rules.final : r.rules.time));
 }
@@ -41,8 +58,7 @@ export function update(
   };
   const start = () => {
     r.stage = "play";
-    r.readyAt = Date.now() + (r.final || r.q?.kind ? 0 : r.rules.delay * 1000);
-    r.until = r.readyAt + questionTime(r);
+    startQuestionClock(r, Date.now());
   };
   const reveal = () => {
     r.stage = "answer";
