@@ -484,3 +484,44 @@
     animation: none;
   }
 }
+
+.pinPicker {
+  grid-column: 1/-1;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.pinPicker .pinTarget {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  height: auto;
+  cursor: crosshair;
+  overflow: hidden;
+}
+.pinPicker .pinImage {
+  display: block;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.pinTarget img {
+  display: block;
+  max-width: 100%;
+  max-height: 40dvh;
+  width: auto;
+  height: auto;
+}
+
+.finalEntry.replyEntry .stakes {
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+}
+.replyEntry .stakes [aria-pressed="true"] {
+  outline: 2px solid currentColor;
+}

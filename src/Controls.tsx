@@ -725,11 +725,14 @@ export function Players({ s, now }: { s: View; now: number }) {
                     Счёт ±
                   </button>
                 )}
-                {s.stage === "play" && !s.final && (
-                  <button onClick={() => act("force", i)}>
-                    Назначить отвечающим
-                  </button>
-                )}
+                {s.stage === "play" &&
+                  !s.final &&
+                  !s.question?.collective &&
+                  !s.question?.noRisk && (
+                    <button onClick={() => act("force", i)}>
+                      Назначить отвечающим
+                    </button>
+                  )}
                 <button
                   onClick={() => {
                     const name = prompt("Новое имя", v.name);

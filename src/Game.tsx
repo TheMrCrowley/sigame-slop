@@ -257,11 +257,18 @@ export function Parts({
   );
 }
 export function Special({ s }: Props) {
+  const secret = s.question?.secret;
+  const exclude = secret?.exclude && s.players.length > 1;
+  const fixed = !!secret?.max && secret.min === secret.max;
   return (
     <>
       <h3>
         {s.question?.kind === "Секрет"
-          ? "Передайте вопрос другому игроку"
+          ? s.players.length === 1
+            ? "Вопрос единственному игроку"
+            : secret && !exclude
+              ? "Выберите отвечающего"
+              : "Передайте вопрос другому игроку"
           : "Назовите ставки вслух"}
       </h3>
       {s.host && (
@@ -276,9 +283,28 @@ export function Special({ s }: Props) {
             });
           }}
         >
-          <select id="target" name="target" aria-label="Отвечающий">
+          {secret && (
+            <small>
+              {secret.publicPrice ? "Цена открыта" : "Цена скрыта до передачи"}
+              {secret.max
+                ? " · " +
+                  (fixed
+                    ? secret.max
+                    : secret.min +
+                      "–" +
+                      secret.max +
+                      (secret.step ? " · шаг " + secret.step : ""))
+                : ""}
+            </small>
+          )}
+          <select
+            defaultValue={exclude && s.chooser === 0 ? 1 : 0}
+            id="target"
+            name="target"
+            aria-label="Отвечающий"
+          >
             {s.players.map((v, i) => (
-              <option key={i} value={i}>
+              <option disabled={exclude && i === s.chooser} key={i} value={i}>
                 {v.name}
               </option>
             ))}
@@ -289,7 +315,9 @@ export function Special({ s }: Props) {
             type="number"
             aria-label="Стоимость"
             defaultValue={s.cost}
-            min="1"
+            readOnly={fixed}
+            min={secret?.min || 1}
+            max={secret?.max || undefined}
             required
           />
           <button className="hot" data-a="assign">
@@ -301,6 +329,20 @@ export function Special({ s }: Props) {
   );
 }
 type FinalProps = Props & { now: number };
+export function parsePin(value?: string) {
+  const match = /^(\d+(?:\.\d+)?)%,\s*(\d+(?:\.\d+)?)%$/.exec(value || "");
+  if (!match || +match[1] > 100 || +match[2] > 100) return;
+  return { x: +match[1] / 100, y: +match[2] / 100 };
+}
+function describeReply(s: View, reply?: string) {
+  const point = s.question?.point,
+    pin = parsePin(reply);
+  if (!point || !pin) return reply?.trim();
+  const hit =
+    Math.hypot((pin.x - point.x) * point.ratio, pin.y - point.y) <=
+    (s.question?.deviation ?? 0.05);
+  return reply + (hit ? " · Попадание" : " · Мимо");
+}
 function FinalEntry({ s, now, i }: FinalProps & { i: number }) {
   const player = s.players[i];
   const bet = s.stage === "bets";
@@ -309,13 +351,28 @@ function FinalEntry({ s, now, i }: FinalProps & { i: number }) {
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
   const online = useGame((store) => store.online);
   const text = draft ?? String(accepted ?? "");
+  const map =
+    !s.host && s.question?.collective === "point"
+      ? s.question.front.find((v) => v.type === "image")?.url
+      : undefined;
+  const pin = parsePin(text);
+  const choices =
+    !s.host && s.question?.collective === "all"
+      ? [
+          ...new Set(
+            s.question.front.flatMap((v) => (v.choice ? [v.choice] : [])),
+          ),
+        ]
+      : [];
   const pending = state === "pending";
   const unchanged = accepted != null && text === String(accepted);
   const value = bet ? Number(text) : text.trim();
   const valid =
     typeof value === "number"
       ? Number.isInteger(value) && value >= 1 && value <= player.score
-      : !!value;
+      : map
+        ? !!pin
+        : !!value;
   const locked = pending || !online || !!s.paused || (!bet && now >= s.until);
   const disabled = locked || unchanged || !valid;
   const invalid = !!text && !valid;
@@ -356,6 +413,87 @@ function FinalEntry({ s, now, i }: FinalProps & { i: number }) {
         {s.host ? player.name : bet ? "Ваша ставка" : "Ваш ответ"}
         {bet && <span>из {player.score}</span>}
       </label>
+      {!!choices.length && (
+        <div className="stakes" role="group" aria-label="Выбрать вариант">
+          {choices.map((choice) => (
+            <button
+              type="button"
+              key={choice}
+              disabled={locked}
+              aria-pressed={text === choice}
+              onClick={() => change(choice)}
+            >
+              {choice}
+            </button>
+          ))}
+        </div>
+      )}
+      {map && (
+        <div className="pinPicker">
+          <span>Отметьте место на картинке или используйте стрелки</span>
+          <button
+            type="button"
+            className="pinTarget"
+            aria-label="Выбрать точку"
+            disabled={locked}
+            onClick={(e) => {
+              const rect = e.currentTarget
+                .querySelector("img")!
+                .getBoundingClientRect();
+              if (!rect.width || !rect.height) return;
+              if (!e.detail) {
+                if (!pin) change("50%, 50%");
+                return;
+              }
+              change(
+                (((e.clientX - rect.left) * 100) / rect.width).toFixed(2) +
+                  "%, " +
+                  (((e.clientY - rect.top) * 100) / rect.height).toFixed(2) +
+                  "%",
+              );
+            }}
+            onKeyDown={(e) => {
+              if (
+                !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(
+                  e.key,
+                )
+              )
+                return;
+              e.preventDefault();
+              e.stopPropagation();
+              const move = (v: number) =>
+                Math.min(100, Math.max(0, v)).toFixed(2) + "%";
+              change(
+                move(
+                  (pin?.x ?? 0.5) * 100 +
+                    Number(e.key === "ArrowRight") -
+                    Number(e.key === "ArrowLeft"),
+                ) +
+                  ", " +
+                  move(
+                    (pin?.y ?? 0.5) * 100 +
+                      Number(e.key === "ArrowDown") -
+                      Number(e.key === "ArrowUp"),
+                  ),
+              );
+            }}
+          >
+            <span className="pinImage">
+              <img
+                draggable={false}
+                src={"/media?c=" + code + "&id=" + encodeURIComponent(map)}
+                alt="Картинка для ответа"
+              />
+              {pin && (
+                <span
+                  className="pointPin"
+                  style={{ left: pin.x * 100 + "%", top: pin.y * 100 + "%" }}
+                />
+              )}
+            </span>
+          </button>
+        </div>
+      )}
       <input
         id={"entry" + i}
         aria-label={(bet ? "Ставка · " : "Ответ · ") + player.name}
@@ -371,7 +509,7 @@ function FinalEntry({ s, now, i }: FinalProps & { i: number }) {
         maxLength={bet ? undefined : 300}
         required
         value={text}
-        readOnly={pending}
+        readOnly={pending || !!map}
         onChange={(event) => change(event.currentTarget.value)}
       />
       {bet && (
@@ -456,7 +594,9 @@ export function Final({ s, now }: FinalProps) {
     return (
       <>
         {s.players.map((v, i) =>
-          !v.ready ? null : !s.host && !v.result && !s.rules?.revealTogether ? (
+          !v.ready ? null : !s.host &&
+            !v.result &&
+            (s.question?.collective || !s.rules?.revealTogether) ? (
             <div className="sealedBet" key={i}>
               {v.name} · Ожидает оценки
             </div>
@@ -464,12 +604,22 @@ export function Final({ s, now }: FinalProps) {
             <div className="row finalVerdict" key={i + "-" + v.result}>
               <strong>{v.name}</strong>
               <span>
-                {v.reply?.trim() ||
+                {describeReply(s, v.reply) ||
                   (v.result === 1 ? "Устный ответ" : "Нет письменного ответа")}
               </span>
               <b>
-                {v.result ? (v.result > 0 ? "+" : "−") : "Ставка "}
-                {v.bet}
+                {s.question?.collective ? (
+                  v.result ? (
+                    ((v.delta ?? 0) > 0 ? "+" : "") + v.delta
+                  ) : (
+                    ""
+                  )
+                ) : (
+                  <>
+                    {v.result ? (v.result > 0 ? "+" : "−") : "Ставка "}
+                    {v.bet}
+                  </>
+                )}
               </b>
               {v.result
                 ? v.result > 0
@@ -482,7 +632,7 @@ export function Final({ s, now }: FinalProps) {
       </>
     );
   }
-  if (!s.host && s.players.some((v) => v.me && v.score <= 0))
+  if (s.final && !s.host && s.players.some((v) => v.me && v.score <= 0))
     return (
       <p className="outOfFinal">
         Для участия в финале нужен положительный счёт
@@ -491,7 +641,7 @@ export function Final({ s, now }: FinalProps) {
   return (
     <>
       {s.players.map((v, i) =>
-        v.score > 0 && (s.host || v.me) ? (
+        (s.question?.collective || v.score > 0) && (s.host || v.me) ? (
           <FinalEntry
             key={s.questionId + "-" + s.stage + "-" + i}
             s={s}
@@ -575,7 +725,8 @@ function Question({ s, now }: Props & { now: number }) {
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="eyebrow">
-          {q.theme}&#x3000;{s.final ? "Финал" : q.kind + " · " + s.cost}
+          {q.theme}&#x3000;
+          {s.final ? "Финал" : q.kind + (s.cost ? " · " + s.cost : "")}
         </div>
         {!screen && !s.host && s.pickedBy && (
           <small className="picked">Выбор · {s.pickedBy}</small>
@@ -613,7 +764,17 @@ function Question({ s, now }: Props & { now: number }) {
           </details>
         ) : (
           <div id="front">
-            <Parts items={q.front} point={open ? q.point : undefined} />
+            <Parts
+              items={
+                play && q.collective === "point" && s.players.some((v) => v.me)
+                  ? q.front.filter(
+                      (v) =>
+                        v !== q.front.find((p) => p.type === "image" && p.url),
+                    )
+                  : q.front
+              }
+              point={open ? q.point : undefined}
+            />
           </div>
         )}
         {s.stage === "special" && <Special s={s} />}
@@ -634,9 +795,10 @@ function Question({ s, now }: Props & { now: number }) {
           </>
         )}
       </motion.div>
-      {s.final && <Final s={s} now={now} />}
+      {(s.final || q.collective) && <Final s={s} now={now} />}
       {play &&
         !s.final &&
+        !q.collective &&
         (s.host || screen ? (
           s.turn === null && <Buzzers s={s} now={now} />
         ) : s.players.some((v) => v.me) ? (
@@ -646,11 +808,13 @@ function Question({ s, now }: Props & { now: number }) {
         ))}
       {open && <Outcome s={s} />}
 
-      {open && (s.host || (!s.final && s.players[s.chooser]?.me)) && (
-        <button className="hot" data-a="next" onClick={() => act("next")}>
-          {s.final ? "Итоги" : "К табло"}
-        </button>
-      )}
+      {open &&
+        !q.collective &&
+        (s.host || (!s.final && s.players[s.chooser]?.me)) && (
+          <button className="hot" data-a="next" onClick={() => act("next")}>
+            {s.final ? "Итоги" : "К табло"}
+          </button>
+        )}
     </>
   );
 }

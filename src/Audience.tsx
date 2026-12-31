@@ -386,7 +386,8 @@ export function Audience({
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, s.stage]);
-  const live = !!me && !s.final && s.stage === "play";
+  const live =
+    !!me && !s.final && !s.question?.collective && s.stage === "play";
   return (
     <MotionConfig reducedMotion={reduce ? "always" : "user"}>
       <div

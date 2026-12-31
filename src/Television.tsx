@@ -288,11 +288,17 @@ export function Television({ s }: { s: View }) {
         ? "Ждём сигнала ведущего"
         : now < s.readyAt
           ? "До сигнала · " + Math.ceil((s.readyAt - now) / 1000)
-          : s.final
-            ? "Запишите ответ"
-            : left
-              ? "Можно отвечать!"
-              : "Время вышло";
+          : q?.collective
+            ? (q.collective === "point" ? "Укажите точку" : "Ответьте все") +
+              " · " +
+              s.players.filter((v) => v.written).length +
+              "/" +
+              s.players.length
+            : s.final
+              ? "Запишите ответ"
+              : left
+                ? "Можно отвечать!"
+                : "Время вышло";
   const winner = s.players.find((v) => v.verdict);
   const high = Math.max(...s.players.map((v) => v.score));
   const chooser = s.players[s.chooser];
@@ -334,7 +340,7 @@ export function Television({ s }: { s: View }) {
         (q.kind ? q.kind + " · " : "") +
           q.theme +
           " · " +
-          (s.final ? "Финал" : s.cost),
+          (s.final ? "Финал" : s.cost || "Секрет"),
       );
       const t = setTimeout(() => select(""), 650);
       return () => clearTimeout(t);
@@ -370,7 +376,7 @@ export function Television({ s }: { s: View }) {
         <strong aria-live="polite">{change || s.round}</strong>
         {q && (
           <b>
-            {q.theme} {s.final ? "" : " · " + s.cost}
+            {q.theme} {s.final || !s.cost ? "" : " · " + s.cost}
           </b>
         )}
         <span>
@@ -428,7 +434,7 @@ export function Television({ s }: { s: View }) {
               >
                 {showBack && (
                   <strong className="answerHeading">
-                    {winner && !s.final
+                    {winner && !s.final && !q.collective
                       ? winner.name +
                         " · " +
                         ((winner.delta || 0) > 0 ? "+" : "") +
@@ -561,15 +567,19 @@ export function Television({ s }: { s: View }) {
                     ? "Фальстарт " + Math.ceil((v.lock! - now) / 1000) + " с"
                     : v.delta != null
                       ? (v.delta > 0 ? "+" : "") + v.delta
-                      : s.final
+                      : q?.collective
                         ? v.written
                           ? "Ответ принят"
-                          : v.ready
-                            ? "Ставка принята"
-                            : ""
-                        : v.miss
-                          ? "Ошибка"
-                          : ""}
+                          : ""
+                        : s.final
+                          ? v.written
+                            ? "Ответ принят"
+                            : v.ready
+                              ? "Ставка принята"
+                              : ""
+                          : v.miss
+                            ? "Ошибка"
+                            : ""}
               </small>
             </div>
           ))}

@@ -19,6 +19,9 @@ export type Command =
       "advance" | "begin" | "resume" | "reveal" | "next" | "reset",
       null | undefined,
     ];
+export function questionTime(r: Room) {
+  return 1000 * (r.q?.seconds || (r.final ? r.rules.final : r.rules.time));
+}
 export function update(
   r: Room,
   token: string,
@@ -35,7 +38,7 @@ export function update(
   const start = () => {
     r.stage = "play";
     r.readyAt = Date.now() + (r.final || r.q?.kind ? 0 : r.rules.delay * 1000);
-    r.until = r.readyAt + 1000 * (r.final ? r.rules.final : r.rules.time);
+    r.until = r.readyAt + questionTime(r);
   };
   const reveal = () => {
     r.stage = "answer";
@@ -43,7 +46,8 @@ export function update(
   };
   if (a === "join" || a === "add") {
     check(
-      (stage === "lobby" || (r.rules.late && !r.final && stage !== "end")) &&
+      (stage === "lobby" ||
+        (r.rules.late && !r.final && !r.q?.collective && stage !== "end")) &&
         p.length < 16,
       "Вход закрыт",
     );
@@ -76,6 +80,7 @@ export function update(
     check(
       stage === "play" &&
         !r.final &&
+        !r.q?.collective &&
         r.turn === null &&
         !r.waiting &&
         Date.now() < r.until &&
@@ -95,7 +100,7 @@ export function update(
   }
   if (a === "wager" || a === "write") {
     const v = player(host ? (x.i ?? -1) : me);
-    check(r.final && v.score > 0);
+    check((r.final && v.score > 0) || (a === "write" && r.q?.collective));
     if (a === "wager") {
       check(
         stage === "bets" &&
@@ -107,7 +112,9 @@ export function update(
       v.bet = x.value;
     } else {
       check(stage === "play" && Date.now() < r.until);
-      v.reply = String(x.value).slice(0, 300);
+      const answer = String(x.value).trim().slice(0, 300);
+      check(answer);
+      v.reply = answer;
     }
     return;
   }
@@ -225,8 +232,25 @@ export function update(
       q.used = true;
       for (const part of [...q.front, ...q.back])
         if (part.ref) part.url = links[String(part.ref)];
+      if (q.secret) {
+        const prices = t.items
+          .map((item) => Number(item.price))
+          .filter((n) => n > 0);
+        const secret = q.secret;
+        if (!secret.max && prices.length) {
+          secret.min = Math.min(...prices);
+          secret.max = Math.max(...prices);
+          secret.step = secret.min;
+        }
+        r.cost = secret.max || r.cost;
+      }
       if (final) r.stage = "bets";
-      else if (q.kind) r.stage = "special";
+      else if (q.collective) start();
+      else if (q.noRisk) {
+        r.turn = r.chooser;
+        r.cost *= 2;
+        start();
+      } else if (q.kind) r.stage = "special";
       else start();
       break;
     }
@@ -238,6 +262,23 @@ export function update(
           x.value <= 1e7,
       );
       player(x.i);
+      if (r.q?.secret) {
+        const { exclude, min, max, step } = r.q.secret;
+        check(
+          !exclude || p.length === 1 || x.i !== r.chooser,
+          "Передайте другому игроку",
+        );
+        check(
+          !max ||
+            (x.value >= min &&
+              x.value <= max &&
+              (!step ||
+                x.value === min ||
+                x.value === max ||
+                (x.value - (min === 1 ? 0 : min)) % step === 0)),
+          "Недопустимая цена",
+        );
+      }
       r.cost = x.value;
       r.turn = x.i;
       start();
@@ -254,7 +295,7 @@ export function update(
         r.chooser = r.turn;
       } else {
         v.miss = true;
-        if (r.rules.penalty) v.score -= r.cost;
+        if (r.rules.penalty && !r.q?.noRisk) v.score -= r.cost;
       }
       if (x || r.q?.kind || p.every((v) => v.miss)) reveal();
       else {
@@ -276,19 +317,32 @@ export function update(
       break;
     case "mark": {
       const v = player(x.i);
-      check(stage === "answer" && r.final && v.bet && !v.result);
+      check(
+        stage === "answer" &&
+          ((r.final && v.bet) || r.q?.collective) &&
+          !v.result,
+      );
       v.result = x.ok ? 1 : -1;
-      v.score += v.result * v.bet;
+      if (r.q?.collective) {
+        if (x.ok || r.rules.penalty) v.score += v.result * r.cost;
+      } else v.score += v.result * v.bet!;
       break;
     }
     case "next":
       check(
-        stage === "answer" && (!r.final || p.every((v) => !v.bet || v.result)),
+        stage === "answer" &&
+          (!r.q?.collective || p.every((v) => v.result)) &&
+          (!r.final || p.every((v) => !v.bet || v.result)),
       );
       for (const v of p) {
         v.miss = false;
         v.lock = 0;
       }
+      if (r.q?.collective)
+        for (const v of p) {
+          delete v.reply;
+          delete v.result;
+        }
       r.stage = r.final ? "end" : "board";
       r.q = null;
       r.turn = null;
@@ -383,7 +437,10 @@ export function state(r: Room, k: string): View {
     turn: r.turn,
     until: r.until,
     now: Date.now(),
-    cost: r.cost,
+    cost:
+      !host && r.stage === "special" && q?.secret && !q.secret.publicPrice
+        ? 0
+        : r.cost,
     roundIndex: r.round,
     needsMedia: t?.items.some((q) =>
       [...q.front, ...q.back].some((a) => a.ref),
@@ -407,7 +464,12 @@ export function state(r: Room, k: string): View {
           }
         : {}),
       ...(host || open ? { point: q.point } : {}),
-      theme: q.theme,
+      collective: q.collective,
+      noRisk: q.noRisk,
+      ...(host ? { secret: q.secret, deviation: q.deviation } : {}),
+      theme:
+        (host || r.stage !== "special" ? q.secret?.theme : undefined) ||
+        q.theme,
       kind: q.kind,
       front: host || ["play", "answer"].includes(r.stage) ? safe(q.front) : [],
       back:
@@ -454,10 +516,13 @@ export function state(r: Room, k: string): View {
         lock,
         result,
         me: k === token,
-        ready: !!bet,
+        ready: !!bet || !!q?.collective,
         written: !!reply,
         ...(host ||
-        (open && (!r.final || result || r.rules.revealTogether)) ||
+        (open &&
+          ((!r.final && !q?.collective) ||
+            result ||
+            (r.final && r.rules.revealTogether))) ||
         token === k
           ? { bet, reply }
           : {}),

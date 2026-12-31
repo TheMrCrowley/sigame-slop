@@ -8,6 +8,18 @@ export type Part = {
 export type PointAnswer = { x: number; y: number; ratio: number };
 export type Question = {
   point?: PointAnswer;
+  collective?: "all" | "point";
+  noRisk?: boolean;
+  seconds?: number;
+  deviation?: number;
+  secret?: {
+    exclude: boolean;
+    publicPrice: boolean;
+    theme?: string;
+    min: number;
+    max: number;
+    step: number;
+  };
   hostNote?: string;
   answers?: string[];
   comment?: string;

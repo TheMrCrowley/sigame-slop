@@ -85,7 +85,7 @@ function Clock({ s, now }: Props) {
               ? "До табло"
               : s.turn != null
                 ? "На ответ"
-                : s.final
+                : s.final || s.question?.collective
                   ? "Обдумывание"
                   : "На нажатие";
   useEffect(() => {
@@ -235,7 +235,8 @@ function Decisions({ s, now, locate }: Props & { locate: () => void }) {
             className="no"
             onClick={() => act("judge", false)}
           >
-            <X /> Ошибка {s.rules?.penalty ? "−" + s.cost : "0"}{" "}
+            <X /> Ошибка{" "}
+            {s.rules?.penalty && !s.question?.noRisk ? "−" + s.cost : "0"}{" "}
             <kbd>Backspace</kbd>
           </button>
           <button
@@ -255,9 +256,14 @@ function Decisions({ s, now, locate }: Props & { locate: () => void }) {
           <strong>
             {s.final
               ? "Идёт финал"
-              : s.waiting || now < s.readyAt
-                ? "Чтение вопроса"
-                : "Ждём нажатия"}
+              : s.question?.collective
+                ? "Ответили " +
+                  s.players.filter((v) => v.written).length +
+                  " из " +
+                  s.players.length
+                : s.waiting || now < s.readyAt
+                  ? "Чтение вопроса"
+                  : "Ждём нажатия"}
           </strong>
           <button
             data-a="reveal"
@@ -275,7 +281,14 @@ function Decisions({ s, now, locate }: Props & { locate: () => void }) {
       ) : s.stage === "answer" ? (
         <>
           <strong>Ответ на табло</strong>
-          <button className="hot" data-a="next" onClick={() => act("next")}>
+          <button
+            className="hot"
+            data-a="next"
+            disabled={
+              !!s.question?.collective && s.players.some((v) => !v.result)
+            }
+            onClick={() => act("next")}
+          >
             {s.final ? "Итоги" : "К табло"} →
           </button>
         </>
@@ -362,6 +375,8 @@ function useShortcuts(s: View) {
         /^[1-9]$/.test(e.key) &&
         s.stage === "play" &&
         !s.final &&
+        !s.question?.collective &&
+        !s.question?.noRisk &&
         s.players[+e.key - 1]
       )
         void act("force", +e.key - 1);
@@ -793,25 +808,28 @@ export function Host({ s }: { s: View }) {
                         </div>
                       )}
                       <Remote s={s} now={now} />
-                      {s.final && <Final s={s} now={now} />}
-                      {!s.final && s.stage === "play" && s.turn === null && (
-                        <div className="group localKeys">
-                          {s.players.map(
-                            (v, i) =>
-                              !v.miss && (
-                                <button
-                                  key={i}
-                                  title={v.name}
-                                  data-a="buzz"
-                                  disabled={s.waiting || (v.lock || 0) > now}
-                                  onClick={() => act("buzz", i)}
-                                >
-                                  {i + 1} · {shortName(v.name, 7)}
-                                </button>
-                              ),
-                          )}
-                        </div>
-                      )}
+                      {(s.final || q.collective) && <Final s={s} now={now} />}
+                      {!s.final &&
+                        !q.collective &&
+                        s.stage === "play" &&
+                        s.turn === null && (
+                          <div className="group localKeys">
+                            {s.players.map(
+                              (v, i) =>
+                                !v.miss && (
+                                  <button
+                                    key={i}
+                                    title={v.name}
+                                    data-a="buzz"
+                                    disabled={s.waiting || (v.lock || 0) > now}
+                                    onClick={() => act("buzz", i)}
+                                  >
+                                    {i + 1} · {shortName(v.name, 7)}
+                                  </button>
+                                ),
+                            )}
+                          </div>
+                        )}
                     </>
                   )
                 )}

@@ -176,13 +176,53 @@ function parse(xml: string) {
             : /cat|secret/i.test(type)
               ? "Секрет"
               : "";
+          const param = (name: string) =>
+            q
+              .querySelector('params > param[name="' + name + '"]')
+              ?.textContent?.trim();
+          const seconds = Number(param("answerDuration"));
+          const range = q.querySelector('param[name="price"] numberSet');
+          const max = Number(range?.getAttribute("maximum"));
+          const wrong = Array.from(q.querySelectorAll("wrong answer"))
+            .map(val)
+            .filter(Boolean);
           return {
-            kind,
+            collective: point
+              ? ("point" as const)
+              : type === "forAll"
+                ? ("all" as const)
+                : undefined,
+            noRisk: type === "noRisk",
+            seconds: seconds > 0 && seconds <= 3600 ? seconds : undefined,
+            deviation: point
+              ? Number(param("answerDeviation")) || 0.05
+              : undefined,
+            secret: type.startsWith("secret")
+              ? {
+                  exclude: param("selectionMode") !== "any",
+                  publicPrice: type === "secretPublicPrice",
+                  theme: param("theme") || undefined,
+                  min: Number(range?.getAttribute("minimum")) || 0,
+                  max,
+                  step: Number(range?.getAttribute("step")) || 0,
+                }
+              : undefined,
+            kind: point
+              ? "Точка"
+              : type === "forAll"
+                ? "Для всех"
+                : type === "noRisk"
+                  ? "Без риска"
+                  : kind,
             answers,
             point,
-            hostNote: q
-              .querySelector("info showmanComments")
-              ?.textContent?.trim(),
+            hostNote:
+              [
+                q.querySelector("info showmanComments")?.textContent?.trim(),
+                wrong.length ? "Не засчитывать — " + wrong.join(" / ") : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || undefined,
             comment: note ? val(note) : undefined,
             sources,
             theme: attr(t, "name") || "Без темы",

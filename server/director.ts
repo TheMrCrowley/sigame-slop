@@ -1,5 +1,5 @@
 import type { Action, Rules, Playback } from "../src/model";
-import { type Command, update } from "./game";
+import { type Command, update, questionTime } from "./game";
 import { id, check, reconcileSeats, type Room, type UndoStep } from "./room";
 
 export function record(r: Room, text: string) {
@@ -255,7 +255,7 @@ function openQuestion(r: Room) {
   }
   openMedia(r, false);
   setTimer(r);
-  r.duration = (r.final ? r.rules.final : r.rules.time) * 1000;
+  r.duration = questionTime(r);
 }
 function timer(r: Room, extend = false) {
   const now = Date.now(),
@@ -275,7 +275,7 @@ function timer(r: Room, extend = false) {
           if (p.lock && p.lock > now) p.lock += next - r.readyAt;
         r.readyAt = next;
       }
-      r.duration = (r.final ? r.rules.final : r.rules.time) * 1000;
+      r.duration = questionTime(r);
       r.until = Math.max(r.readyAt, now) + r.duration;
     }
   } else if (extend) {
@@ -295,7 +295,7 @@ function timer(r: Room, extend = false) {
 }
 export function due(r: Room) {
   if (r.paused || r.waiting) return 0;
-  if (r.stage === "answer" && !r.final && r.rules.autoNext)
+  if (r.stage === "answer" && !r.final && !r.q?.collective && r.rules.autoNext)
     return r.rules.waitMedia !== false && r.playback?.playing
       ? 0
       : r.deadline || 0;
@@ -453,7 +453,7 @@ export function command(
     );
     r.waiting = false;
     r.readyAt = now;
-    r.until = now + r.rules.time * 1000;
+    r.until = now + questionTime(r);
     for (const v of p)
       if (v.lock && v.lock > now) v.lock = now + r.rules.lockSeconds * 1000;
     label = "Можно отвечать";
@@ -494,10 +494,12 @@ export function command(
     label = "Первый ход · " + at(x).name;
     r.chooser = x;
   } else if (a === "force") {
-    check(host && old === "play" && !r.final);
+    check(
+      host && old === "play" && !r.final && !r.q?.collective && !r.q?.noRisk,
+    );
     const v = at(x);
     if (r.turn === null)
-      r.left = r.waiting ? r.rules.time * 1000 : Math.max(3000, r.until - now);
+      r.left = r.waiting ? questionTime(r) : Math.max(3000, r.until - now);
     r.turn = x;
     r.waiting = false;
     r.until = 0;
@@ -521,12 +523,13 @@ export function command(
       delete v.buzzOrder;
       v.lock = 0;
     }
+    if (r.q.collective) for (const v of p) delete v.reply;
     if (!r.q.kind) r.turn = null;
     r.questionId = id();
     r.readyAt = now + (r.q.kind ? 0 : r.rules.delay * 1000);
-    r.until = r.readyAt + r.rules.time * 1000;
+    r.until = r.readyAt + questionTime(r);
     openQuestion(r);
-    if (r.q.kind) {
+    if (r.q.kind && !r.q.collective) {
       r.until = 0;
       setTimer(r, r.rules.respond);
     }
@@ -575,7 +578,7 @@ export function command(
       const stats = v.stats!;
       stats.streak = v.verdict ? (stats.streak ?? 0) + 1 : 0;
       stats.best = Math.max(stats.best ?? 0, stats.streak);
-      if (a === "mark") stats.risk = v.bet;
+      if (a === "mark" && r.final) stats.risk = v.bet;
       if (stats.roundId !== r.round) {
         stats.previousBest = stats.bestRound;
         stats.roundId = r.round;
@@ -676,14 +679,17 @@ export function command(
         (a === "choose" ? who : p[first]?.name) +
         " · " +
         r.q.theme +
-        " " +
-        r.cost;
+        (r.q.secret && !r.q.secret.publicPrice ? " · Секрет" : " " + r.cost);
       r.waiting = false;
       r.readyAt = 0;
       if (r.stage === "play") {
-        r.readyAt = now + r.rules.delay * 1000;
-        r.until = r.readyAt + r.rules.time * 1000;
+        r.readyAt = now + (r.q.kind ? 0 : r.rules.delay * 1000);
+        r.until = r.readyAt + questionTime(r);
         openQuestion(r);
+        if (r.q.noRisk) {
+          r.until = 0;
+          setTimer(r, r.rules.respond);
+        }
       } else setTimer(r, r.rules.stake);
     }
     if (r.stage === "play" && (a === "begin" || a === "assign")) {
@@ -703,7 +709,12 @@ export function command(
       openMedia(r, true);
       r.waiting = false;
       r.readyAt = 0;
-      setTimer(r, !r.final && r.rules.autoNext ? r.rules.display || 5 : 0);
+      setTimer(
+        r,
+        !r.final && !r.q?.collective && r.rules.autoNext
+          ? r.rules.display || 5
+          : 0,
+      );
     }
     if (r.stage === "board" && ["next", "advance", "start", "pass"].includes(a))
       onBoard(r);
