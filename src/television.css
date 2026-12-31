@@ -445,9 +445,6 @@ main:has(.broadcast) {
 .broadcast .airStage .pointFrame img:not(.projected) {
   height: auto;
 }
-.broadcast .airStage .pointFrame {
-  max-height: 53dvh;
-}
 
 /* Size the stage from the actual header and live scoreboard, including 4K. */
 #root:has(.broadcast) {

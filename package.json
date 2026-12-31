@@ -10,7 +10,7 @@
     "build": "tsc --noEmit && vite build && esbuild server/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "test": "vitest run --dir tests",
-    "e2e": "node tests/game.cjs && node tests/screens.cjs && node tests/host.cjs && node tests/audience.cjs && node tests/library.cjs && node tests/rejoin.cjs",
+    "e2e": "node tests/game.cjs && node tests/screens.cjs && node tests/host.cjs && node tests/audience.cjs && node tests/library.cjs && node tests/rejoin.cjs && node tests/rehearsal.cjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write src server tests *.ts *.js *.cjs *.json *.html",
