@@ -37,6 +37,11 @@ const server = require("child_process").spawn(
       await click(page, "join");
       await h.getByText(new RegExp(name)).first().waitFor();
     }
+    for (const name of ["Антон", "Илья", "Аня", "Вера"]) {
+      await h.fill("#local", name);
+      await click(h, "add");
+      await h.getByText(name).first().waitFor();
+    }
     const w = await b.newPage({ viewport: { width: 375, height: 720 } });
     w.setDefaultTimeout(7500);
     await w.goto(h.url());
@@ -89,6 +94,29 @@ const server = require("child_process").spawn(
     assert.equal(await w.locator("#front").count(), 0);
     await w.getByText("Меркурий").waitFor();
     assert(!(await w.isVisible("nav")));
+    await w.mouse.move(110, 120);
+    await w.click("#fullscreen");
+    await w.waitForSelector("nav");
+    await w.locator("nav").getByText("Игра", { exact: true }).click();
+    h.on("dialog", (d) => d.accept());
+    await click(h, "next");
+    await click(h, "advance");
+    await h.getByText("Открытия").waitFor();
+    await click(h, "advance");
+    for (const page of [p, w]) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.waitForSelector(".finishRow:nth-child(7)");
+      assert.equal(await page.locator(".rostrum [data-rank='2']").count(), 5);
+      assert(
+        await page
+          .locator(".finish")
+          .evaluate(
+            (el) =>
+              el.scrollHeight <= el.clientHeight + 1 &&
+              el.scrollWidth <= el.clientWidth + 1,
+          ),
+      );
+    }
     console.log("Audience OK");
   } catch (e) {
     console.error(e);

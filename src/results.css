@@ -353,6 +353,33 @@
   }
 }
 
+@media (max-width: 480px) and (max-height: 740px) {
+  .audience .finish {
+    gap: 8px;
+  }
+  .audience .rostrum.crowded {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .audience .rostrum.crowded > div {
+    padding: 6px 3px;
+    border-radius: 10px;
+  }
+  .audience .rostrum.crowded strong {
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .audience .finish .rostrum:not(.crowded) > div {
+    min-height: 78px;
+  }
+  .audience .finish .finishRow {
+    padding-block: 0.36em;
+  }
+  .audience .accuracy > div {
+    padding-bottom: 10px;
+  }
+}
+
 .finalEntry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
