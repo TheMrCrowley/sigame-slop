@@ -14,6 +14,7 @@ const server = require("child_process").spawn(
 (async () => {
   let b, h, p, t;
   try {
+    await require("node:events").once(server.stdout, "data");
     b = await chromium.launch({ channel: "chrome" });
     h = await b.newPage();
     p = await b.newPage({ viewport: { width: 375, height: 720 } });
