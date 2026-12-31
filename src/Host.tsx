@@ -1,3 +1,4 @@
+import { readingCue, signalRemaining } from "./QuestionCue";
 import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
 import { useEffect, useRef, useState } from "react";
@@ -38,12 +39,16 @@ import { Results } from "./Results";
 import { SessionTools } from "./SessionTools";
 import { createPortal } from "react-dom";
 
-function HostParts({ items, point }: React.ComponentProps<typeof Parts>) {
+function HostParts({ items, point, cue }: React.ComponentProps<typeof Parts>) {
   const local = items.filter((p) => p.url && p.type !== "image");
-  if (!local.length) return <Parts items={items} point={point} />;
+  if (!local.length) return <Parts items={items} point={point} cue={cue} />;
   return (
     <>
-      <Parts items={items.filter((p) => !local.includes(p))} point={point} />
+      <Parts
+        items={items.filter((p) => !local.includes(p))}
+        point={point}
+        cue={cue}
+      />
       <details
         className="localPreview"
         key={local.map((p) => p.url).join("/")}
@@ -71,7 +76,9 @@ function Clock({ s, now }: Props) {
       ? s.until
       : s.deadline;
   const seconds = clock ? Math.max(0, Math.ceil((clock - now) / 1000)) : 0;
-  const duration = reading ? (s.rules?.delay || 0) * 1000 : s.duration || 1;
+  const duration = reading
+    ? (s.readingDuration ?? (s.rules?.delay || 0) * 1000)
+    : s.duration || 1;
   const title = s.paused
     ? "Пауза"
     : s.waiting
@@ -799,7 +806,11 @@ export function Host({ s }: { s: View }) {
                         <p>Принимаем ставки. Вопрос пока виден только вам.</p>
                       )}
                       <div id="front" key={s.questionId}>
-                        <HostParts items={q.front} point={q.point} />
+                        <HostParts
+                          items={q.front}
+                          point={q.point}
+                          cue={readingCue(s, signalRemaining(s, now))}
+                        />
                       </div>
                       {blocked && (
                         <div role="status" className="screenIssue">
@@ -817,7 +828,8 @@ export function Host({ s }: { s: View }) {
                           <div className="group localKeys">
                             {s.players.map(
                               (v, i) =>
-                                !v.miss && (
+                                !v.miss &&
+                                !v.passed && (
                                   <button
                                     key={i}
                                     title={v.name}

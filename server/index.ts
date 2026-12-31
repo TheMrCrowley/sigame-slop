@@ -221,10 +221,13 @@ const server = http.createServer(async (req, res) => {
     const { a, x, v, questionId } = JSON.parse(
       (await body(req, k === r.host ? 12000000 : 4096)).toString(),
     );
-    if (["buzz", "write", "wager"].includes(a))
+    if (["buzz", "decline", "write", "wager"].includes(a))
       check(questionId === r.questionId);
     if (a === "media") check(questionId === r.questionId);
-    if (!["join", "buzz", "write", "wager", "media", "ready"].includes(a))
+    if (
+      !(a === "decline" && k !== r.host) &&
+      !["join", "buzz", "write", "wager", "media", "ready"].includes(a)
+    )
       check(v === r.rev, "Состояние изменилось, повторите действие");
     check(k !== "guest" || a === "join", "Наблюдатели не участвуют в игре");
     if (a === "skipIntro") {

@@ -251,6 +251,7 @@ export function finishMedia(r: Room) {
   return true;
 }
 function openQuestion(r: Room) {
+  r.readingDuration = r.rules.delay * 1000;
   r.waiting = !!r.rules.manual && !r.final && !r.q?.kind;
   if (r.waiting) {
     r.readyAt = 0;
@@ -267,6 +268,7 @@ function timer(r: Room, extend = false) {
     if (extend) {
       if (r.readyAt > now) {
         r.readyAt += plus;
+        r.readingDuration = (r.readingDuration ?? r.rules.delay * 1000) + plus;
         for (const p of r.players) if (p.lock && p.lock > now) p.lock += plus;
       }
       r.until = Math.max(now, r.until) + plus;
@@ -277,6 +279,7 @@ function timer(r: Room, extend = false) {
         for (const p of r.players)
           if (p.lock && p.lock > now) p.lock += next - r.readyAt;
         r.readyAt = next;
+        r.readingDuration = r.rules.delay * 1000;
       }
       r.duration = questionTime(r);
       r.until = Math.max(r.readyAt, now) + r.duration;
@@ -491,6 +494,13 @@ export function command(
     p.splice(x, 1);
     r.chooser = Math.max(0, p.indexOf(first));
     if (speaker) r.turn = p.indexOf(speaker);
+    else if (
+      old === "play" &&
+      !r.q?.kind &&
+      !r.q?.collective &&
+      p.every((v) => v.miss || v.passed)
+    )
+      update(r, r.host, "reveal", null);
     label = v.name + (a === "demote" ? " теперь наблюдает" : " исключён");
   } else if (a === "pass" && old === "lobby") {
     check(host);
@@ -510,6 +520,7 @@ export function command(
     r.until = 0;
     r.readyAt = 0;
     v.miss = false;
+    delete v.passed;
     v.lock = 0;
     setTimer(r, responseSeconds(r));
     if (r.rules.pauseBuzz !== false) stopMedia(r);
@@ -525,6 +536,7 @@ export function command(
     );
     for (const v of p) {
       v.miss = false;
+      delete v.passed;
       delete v.buzzOrder;
       v.lock = 0;
     }
@@ -628,6 +640,7 @@ export function command(
       r.playback = undefined;
       for (const v of p) v.confirmed = false;
     }
+    if (a === "decline") label = p[host ? x : me].name + " · пас";
     if (a === "pass") label = "Ход · " + p[r.chooser].name;
     if (a === "score")
       label = p[x.i].name + " · " + beforeScore + " → " + x.value;
@@ -709,23 +722,23 @@ export function command(
       r.duration = r.left;
       resumeMedia(r, a === "judge");
     }
-    if (old !== "answer" && r.stage === "answer") {
-      openMedia(r, true);
-      r.waiting = false;
-      r.readyAt = 0;
-      setTimer(
-        r,
-        !r.final && !r.q?.collective && r.rules.autoNext
-          ? r.rules.display || 5
-          : 0,
-      );
-    }
     if (r.stage === "board" && ["next", "advance", "start", "pass"].includes(a))
       onBoard(r);
     if (r.stage === "end" || r.stage === "lobby") {
       r.playback = undefined;
       setTimer(r);
     }
+  }
+  if (old !== "answer" && r.stage === "answer") {
+    openMedia(r, true);
+    r.waiting = false;
+    r.readyAt = 0;
+    setTimer(
+      r,
+      !r.final && !r.q?.collective && r.rules.autoNext
+        ? r.rules.display || 5
+        : 0,
+    );
   }
   if (
     label &&
@@ -737,6 +750,7 @@ export function command(
       "join",
       "add",
       "pass",
+      "decline",
       "score",
       "buzz",
       "judge",

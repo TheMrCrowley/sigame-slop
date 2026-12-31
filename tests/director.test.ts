@@ -329,3 +329,67 @@ test("Номера мест сохраняются при смене поряд�
   reconcileSeats(r.players);
   expect(state(r, r.host).players.map((v) => v.seat)).toEqual([1, 3, 2]);
 });
+
+test("Пас без штрафа, защита от повторного ответа и переход к решению", () => {
+  const { r, a, b, host } = setup({ autoNext: true, display: 5 });
+  command(r, a, "choose", 0);
+  expect(() => command(r, "guest", "decline", 0)).toThrow();
+  command(r, a, "decline", 1);
+  expect(state(r, a).players[0].passed).toBe(true);
+  expect(r.stage).toBe("play");
+  expect(() => command(r, a, "buzz", 0)).toThrow();
+  expect(() => command(r, a, "decline", 0)).toThrow();
+  command(r, b, "decline", 0);
+  expect(r.stage).toBe("answer");
+  expect(r.chooser).toBe(0);
+  expect(r.players.map((v) => v.score)).toEqual([0, 0]);
+  expect(r.deadline).toBe(Date.now() + 5000);
+  command(r, host, "undo", null);
+  expect(r.stage).toBe("play");
+  expect(r.players[0].passed).toBe(true);
+  command(r, b, "buzz", 1);
+  command(r, host, "judge", false);
+  expect(r.stage).toBe("answer");
+  command(r, host, "next", null);
+  command(r, a, "choose", 1);
+  expect(r.players.some((v) => v.passed)).toBe(false);
+});
+
+test("Отсчёт, пауза, повтор и пас с пульта", () => {
+  const { r, a, b, host } = setup({ delay: 3 });
+  command(r, a, "choose", 0);
+  expect(() => command(r, a, "decline", 0)).toThrow();
+  command(r, host, "extend", null);
+  expect(state(r, b).readingDuration).toBe(8000);
+  command(r, host, "release", null);
+  command(r, host, "pause", null);
+  expect(() => command(r, a, "decline", 0)).toThrow();
+  command(r, host, "pause", null);
+  command(r, host, "decline", 0);
+  command(r, host, "repeat", null);
+  expect(r.players[0].passed).toBeFalsy();
+  vi.advanceTimersByTime(3000);
+  command(r, b, "buzz", 1);
+  expect(() => command(r, a, "decline", 0)).toThrow();
+  command(r, host, "judge", false);
+  expect(() => command(r, b, "decline", 1)).toThrow();
+  command(r, a, "decline", 0);
+  expect(r.stage).toBe("answer");
+});
+
+test("Пас недоступен для письменного вопроса и при ручном ожидании", () => {
+  const { r, a, host } = setup({ manual: true });
+  command(r, a, "choose", 0);
+  expect(() => command(r, a, "decline", 0)).toThrow();
+  command(r, host, "release", null);
+  command(r, a, "decline", 0);
+  command(r, host, "kick", 1);
+  expect(r.stage).toBe("answer");
+  command(r, host, "next", null);
+  Object.assign(r.rounds[0].items[1], {
+    collective: "all",
+    kind: "Письменный",
+  });
+  command(r, a, "choose", 1);
+  expect(() => command(r, a, "decline", 0)).toThrow();
+});

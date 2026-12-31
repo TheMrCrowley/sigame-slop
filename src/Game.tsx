@@ -1,3 +1,9 @@
+import {
+  QuestionText,
+  SignalBar,
+  readingCue,
+  signalRemaining,
+} from "./QuestionCue";
 import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
 import { useEffect, useState } from "react";
@@ -69,14 +75,16 @@ export function Board({ s }: Props) {
     <>
       {(!screen || final) && (
         <div className="boardHint">
-          <b>
-            {final
-              ? "Тему финала выбирает ведущий"
-              : mine
-                ? tiles && picked === null
-                  ? "Ваш ход — выберите тему"
-                  : "Ваш ход — выберите вопрос"
-                : "Выбирает " + (turn?.name || "ведущий")}
+          <b role="status" className={mine ? "choosing mine" : "choosing"}>
+            {s.board?.every((q) => q.used)
+              ? "Раунд завершён"
+              : final
+                ? "Тему финала выбирает ведущий"
+                : mine
+                  ? tiles && picked === null
+                    ? "Ваш ход — выберите тему"
+                    : "Ваш ход — выберите вопрос"
+                  : "Вопрос выбирает " + (turn?.name || "ведущий")}
           </b>
           {adaptable && (
             <button
@@ -219,16 +227,23 @@ export function Choices({ items, base = 0 }: { items: Part[]; base?: number }) {
 }
 export function Parts({
   items,
+  cue,
   point,
 }: {
   items: Part[];
+  cue?: ReturnType<typeof readingCue>;
   point?: import("./model").PointAnswer;
 }) {
   return (
     <>
       {items.map((v, i) => {
         if (v.choice) return null;
-        if (!v.ref) return <div key={i}>{v.s}</div>;
+        if (!v.ref)
+          return (
+            <div key={i}>
+              <QuestionText part={v} cue={cue} />
+            </div>
+          );
         if (!v.url) return <small key={i}>Медиафайл недоступен</small>;
         const src = "/media?c=" + code + "&id=" + encodeURIComponent(v.url);
         if (
@@ -689,11 +704,12 @@ function Buzzers({ s, now }: Props & { now: number }) {
         className={before > 0 || locked > 0 ? "bad" : ""}
       >
         {signal}
+        <SignalBar remaining={signalRemaining(s, now)} />
       </div>
       {me?.miss && <p>Вы уже отвечали. Теперь очередь остальных.</p>}
       <div className="group">
         {s.players.map((v, i) =>
-          v.miss || (!s.host && !v.me) ? null : (
+          v.miss || v.passed || (!s.host && !v.me) ? null : (
             <button
               data-a="buzz"
               data-i={i}
@@ -777,6 +793,7 @@ function Question({ s, now }: Props & { now: number }) {
                     )
                   : q.front
               }
+              cue={readingCue(s, signalRemaining(s, now))}
               point={open ? q.point : undefined}
             />
           </div>
@@ -828,7 +845,14 @@ function Scores({ s, now }: Props & { now: number }) {
       {s.players.map((v, i) => (
         <div
           data-essential={v.me || i === (s.turn ?? s.chooser) || undefined}
-          className={s.turn === i ? "active" : v.miss ? "muted" : ""}
+          className={
+            s.turn === i ||
+            (s.stage === "board" && !s.board?.[0]?.final && s.chooser === i)
+              ? "active"
+              : v.miss || v.passed
+                ? "muted"
+                : ""
+          }
           key={i}
         >
           <span title={v.name}>
@@ -846,11 +870,13 @@ function Scores({ s, now }: Props & { now: number }) {
           </b>
           <small data-status={i}>
             {s.stage === "play" &&
-              (v.miss
-                ? "Ошибка"
-                : (v.lock || 0) > now
-                  ? "Фальстарт · " + Math.ceil((v.lock! - now) / 1000) + " с"
-                  : "")}
+              (v.passed
+                ? "Пас"
+                : v.miss
+                  ? "Ошибка"
+                  : (v.lock || 0) > now
+                    ? "Фальстарт · " + Math.ceil((v.lock! - now) / 1000) + " с"
+                    : "")}
           </small>
           {s.stage === "board" &&
             s.host &&

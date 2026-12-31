@@ -1,3 +1,4 @@
+import { canPass } from "./QuestionCue";
 import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
 import { useState, useRef } from "react";
@@ -708,24 +709,26 @@ export function Players({ s, now }: { s: View; now: number }) {
                         : v.score <= 0
                           ? "Вне финала"
                           : "Ожидание"
-                    : v.miss
-                      ? "Ошибка"
-                      : locked
-                        ? "Фальстарт · " +
-                          Math.ceil((v.lock! - now) / 1000) +
-                          " с"
-                        : s.stage === "board"
-                          ? s.chooser === i
-                            ? "Выбирает"
-                            : "Ожидание"
-                          : s.turn === null &&
-                              !s.waiting &&
-                              s.stage === "play" &&
-                              now >= s.readyAt
-                            ? "Может отвечать"
-                            : "Ожидание";
+                    : v.passed
+                      ? "Пас"
+                      : v.miss
+                        ? "Ошибка"
+                        : locked
+                          ? "Фальстарт · " +
+                            Math.ceil((v.lock! - now) / 1000) +
+                            " с"
+                          : s.stage === "board"
+                            ? s.chooser === i
+                              ? "Выбирает"
+                              : "Ожидание"
+                            : s.turn === null &&
+                                !s.waiting &&
+                                s.stage === "play" &&
+                                now >= s.readyAt
+                              ? "Может отвечать"
+                              : "Ожидание";
         const tone =
-          offline || v.miss
+          offline || v.miss || v.passed
             ? "gray"
             : active
               ? "gold"
@@ -792,6 +795,11 @@ export function Players({ s, now }: { s: View; now: number }) {
             </button>
             {menu === i && (
               <div className="personMenu" onClick={() => select(null)}>
+                {canPass(s, v, now) && (
+                  <button data-a="decline" onClick={() => act("decline", i)}>
+                    Пас
+                  </button>
+                )}
                 {(lobby || s.stage === "board") && (
                   <button data-a="pass" onClick={() => act("pass", i)}>
                     {lobby ? "Первый ход" : "Передать ход"}

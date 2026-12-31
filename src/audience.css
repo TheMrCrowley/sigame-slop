@@ -1250,3 +1250,84 @@ main > .audience:has(> nav) {
     display: none;
   }
 }
+
+.boardHint .choosing,
+.broadcast .airTop .choosing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  min-width: 0;
+  padding: 0.35em 0.75em;
+  border-radius: 0.6em;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, var(--bg));
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.boardHint .choosing::before,
+.broadcast .airTop .choosing::before {
+  content: "";
+  flex: none;
+  width: 0.62em;
+  height: 0.62em;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.boardHint .choosing.mine,
+.broadcast .airTop .choosing {
+  background: var(--tone);
+  color: var(--bg);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.boardHint .choosing.mine {
+  flex: 1;
+}
+.answerActions {
+  display: flex;
+  gap: 10px;
+}
+.pad .answerActions .buzz {
+  min-width: 0;
+  flex: 1;
+}
+.pad .decline {
+  padding: 6px;
+  width: clamp(66px, 21%, 120px);
+  border-radius: 18px;
+  font-size: clamp(17px, 4vw, 23px);
+  border-color: var(--subtle);
+}
+.pad .decline:disabled {
+  opacity: 0.45;
+}
+.signalBar {
+  height: clamp(6px, 0.9vh, 12px);
+  width: min(94%, 38em);
+  margin: 0.24em auto 0;
+  background: var(--edge);
+  overflow: hidden;
+  border-radius: 1em;
+}
+.signalBar > div {
+  height: 100%;
+  transform-origin: left;
+  background: #ffcd7c;
+  transition: transform 100ms linear;
+}
+.readingWord {
+  color: var(--bg);
+  background: var(--tone);
+  border-radius: 0.15em;
+  box-decoration-break: clone;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signalBar > div {
+    transition: none;
+  }
+  .readingWord {
+    color: inherit;
+    background: none;
+  }
+}

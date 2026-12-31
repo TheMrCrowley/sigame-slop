@@ -73,6 +73,25 @@ const server = require("child_process").spawn(
 
     await h.waitForTimeout(300);
     await click(h, "next");
+    const observer = await b.newPage({ viewport: { width: 375, height: 720 } });
+    observer.setDefaultTimeout(7500);
+    await observer.goto(h.url());
+    await click(observer, "watch");
+    await observer
+      .locator(".choosing")
+      .filter({ hasText: "Вопрос выбирает Ира" })
+      .waitFor();
+    await t.waitForSelector(".choosing.mine");
+    await t.locator("[data-a=choose]").last().click();
+    const bar = observer.getByRole("progressbar", { name: "До сигнала" });
+    await bar.waitFor();
+    await observer.waitForSelector(".readingWord");
+    assert.equal(await observer.locator("[data-a=decline]").count(), 0);
+    await bar.waitFor({ state: "detached" });
+    await Promise.all([click(t, "decline"), click(p, "decline")]);
+    await observer.getByText("Ньютон", { exact: true }).waitFor();
+    await observer.close();
+    await click(h, "next");
     await click(h, "advance");
     await acceptIfAsked(h);
     await h.getByText("Открытия").waitFor();

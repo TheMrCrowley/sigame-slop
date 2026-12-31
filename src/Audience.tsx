@@ -1,3 +1,4 @@
+import { canPass } from "./QuestionCue";
 import { useEffect, useRef, useState } from "react";
 import {
   Tv,
@@ -587,19 +588,21 @@ export function Pad({ s, now }: Props & { now: number }) {
         ? ["own", "Вы отвечаете!"]
         : s.turn !== null
           ? ["off", "Отвечает " + s.players[s.turn].name]
-          : me.miss
-            ? ["off", "Вы уже отвечали"]
-            : s.waiting
-              ? ["off", "Кнопки откроет ведущий"]
-              : now >= s.until
-                ? ["off", "Время вышло"]
-                : lock > 0
-                  ? ["lock", "Фальстарт · " + sec(lock)]
-                  : busy
-                    ? ["sent", "Отправлено…"]
-                    : before > 0
-                      ? ["wait", "Ждите сигнала · " + sec(before)]
-                      : ["ready", "Ответить!"];
+          : me.passed
+            ? ["off", "Вы пасовали"]
+            : me.miss
+              ? ["off", "Вы уже отвечали"]
+              : s.waiting
+                ? ["off", "Кнопки откроет ведущий"]
+                : now >= s.until
+                  ? ["off", "Время вышло"]
+                  : lock > 0
+                    ? ["lock", "Фальстарт · " + sec(lock)]
+                    : busy
+                      ? ["sent", "Отправлено…"]
+                      : before > 0
+                        ? ["wait", "Ждите сигнала · " + sec(before)]
+                        : ["ready", "Ответить!"];
   useEffect(() => {
     if (localStorage.haptic !== "0" && (mode === "own" || mode === "lock"))
       navigator.vibrate?.(mode === "own" ? 70 : [45, 65, 45]);
@@ -617,12 +620,16 @@ export function Pad({ s, now }: Props & { now: number }) {
               ? Hourglass
               : null;
   const enabled = mode === "ready" || mode === "wait";
-  async function press() {
-    if (!enabled || sending.current) return;
+  async function press(action: "buzz" | "decline" = "buzz") {
+    if (
+      sending.current ||
+      (action === "buzz" ? !enabled : !canPass(s, me, now))
+    )
+      return;
     sending.current = true;
     set(true);
     try {
-      await act("buzz", s.players.indexOf(me));
+      await act(action, s.players.indexOf(me));
     } finally {
       sending.current = false;
       set(false);
@@ -631,8 +638,9 @@ export function Pad({ s, now }: Props & { now: number }) {
   const elapsed = mode === "lock" ? lock : before;
   const duration =
     mode === "lock"
-      ? ((s.rules?.lockSeconds ?? 2) + (s.rules?.delay ?? 0)) * 1000
-      : (s.rules?.delay ?? 0) * 1000;
+      ? (s.rules?.lockSeconds ?? 2) * 1000 +
+        (s.readingDuration ?? (s.rules?.delay ?? 0) * 1000)
+      : (s.readingDuration ?? (s.rules?.delay ?? 0) * 1000);
   return (
     <div className={"pad " + mode}>
       <div id="signal" role="status">
@@ -646,35 +654,47 @@ export function Pad({ s, now }: Props & { now: number }) {
                 ? "Фальстарт · кнопка заблокирована"
                 : mode === "sent"
                   ? "Ждём подтверждения"
-                  : me.miss
+                  : me.miss || me.passed
                     ? "Ход у соперников"
                     : s.turn !== null
                       ? "Дождитесь решения ведущего"
                       : "Кнопка недоступна"}
       </div>
-      <button
-        className="buzz"
-        data-a="buzz"
-        disabled={!enabled}
-        onPointerDown={(e) => {
-          if (e.isPrimary && e.button === 0) void press();
-        }}
-        onClick={(e) => {
-          if (!e.detail) void press();
-        }}
-      >
-        {Icon && <Icon aria-hidden="true" />}
-        <span>{title}</span>
-        {(mode === "lock" || mode === "wait") && (
-          <i
-            aria-hidden="true"
-            style={{
-              width:
-                Math.min(100, (elapsed * 100) / Math.max(duration, 1)) + "%",
-            }}
-          />
+      <div className="answerActions">
+        <button
+          className="buzz"
+          data-a="buzz"
+          disabled={!enabled}
+          onPointerDown={(e) => {
+            if (e.isPrimary && e.button === 0) void press();
+          }}
+          onClick={(e) => {
+            if (!e.detail) void press();
+          }}
+        >
+          {Icon && <Icon aria-hidden="true" />}
+          <span>{title}</span>
+          {(mode === "lock" || mode === "wait") && (
+            <i
+              aria-hidden="true"
+              style={{
+                width:
+                  Math.min(100, (elapsed * 100) / Math.max(duration, 1)) + "%",
+              }}
+            />
+          )}
+        </button>
+        {s.turn === null && !s.question?.kind && !me.miss && !me.passed && (
+          <button
+            className="decline"
+            data-a="decline"
+            disabled={!online || busy || !canPass(s, me, now)}
+            onClick={() => void press("decline")}
+          >
+            Пас
+          </button>
         )}
-      </button>
+      </div>
     </div>
   );
 }

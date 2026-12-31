@@ -41,6 +41,7 @@ export interface Room extends Pack {
   cost: number;
   until: number;
   readyAt: number;
+  readingDuration?: number;
   left: number;
   media: Map<string, { buf: Buffer; type: string }>;
 }

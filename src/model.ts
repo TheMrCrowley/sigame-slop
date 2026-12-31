@@ -90,6 +90,7 @@ export type Player = {
   confirmed?: boolean;
   score: number;
   miss?: boolean;
+  passed?: boolean;
   lock?: number;
   bet?: number;
   reply?: string;
@@ -150,6 +151,7 @@ export type View = {
   roundIndex: number;
   needsMedia?: boolean;
   readyAt: number;
+  readingDuration?: number;
   until: number;
   turn: number | null;
   final: boolean;
@@ -170,6 +172,7 @@ export type Action =
   | "add"
   | "choose"
   | "buzz"
+  | "decline"
   | "wager"
   | "write"
   | "pass"

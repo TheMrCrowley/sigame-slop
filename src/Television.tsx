@@ -1,3 +1,4 @@
+import { SignalBar, readingCue, signalRemaining } from "./QuestionCue";
 import { shortName } from "./shortName";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { SlidersHorizontal, X, Trophy, Medal, Gift, Gavel } from "lucide-react";
@@ -9,7 +10,17 @@ import "./television.css";
 export function clock(n: number) {
   return Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
 }
-function Content({ items, base, s }: { items: Part[]; base: number; s: View }) {
+function Content({
+  items,
+  base,
+  s,
+  cue,
+}: {
+  items: Part[];
+  base: number;
+  s: View;
+  cue?: ReturnType<typeof readingCue>;
+}) {
   const m = s.playback;
   return (
     <>
@@ -42,6 +53,7 @@ function Content({ items, base, s }: { items: Part[]; base: number; s: View }) {
             >
               <Parts
                 items={[v]}
+                cue={cue}
                 point={
                   base === 0 &&
                   s.stage === "answer" &&
@@ -379,7 +391,17 @@ export function Television({ s }: { s: View }) {
             {q.theme} {s.final || !s.cost ? "" : " · " + s.cost}
           </b>
         )}
-        <span>
+        <span
+          role="status"
+          className={
+            s.stage === "board" &&
+            !allUsed &&
+            !s.board?.[0]?.final &&
+            s.pending == null
+              ? "choosing"
+              : undefined
+          }
+        >
           {answer
             ? showBack
               ? "Правильный ответ"
@@ -389,9 +411,14 @@ export function Television({ s }: { s: View }) {
                 ? "Раунд завершён"
                 : s.board?.[0]?.final
                   ? "Выбор темы финала"
-                  : chooser
-                    ? "Ход №" + chooser.seat + " · " + chooser.name
-                    : "Выбор вопроса"
+                  : s.pending != null
+                    ? "Загрузка вопроса"
+                    : chooser
+                      ? "Вопрос выбирает №" +
+                        chooser.seat +
+                        " · " +
+                        chooser.name
+                      : "Выбор вопроса"
               : s.stage === "end"
                 ? "Итоги"
                 : s.stage === "bets"
@@ -444,7 +471,16 @@ export function Television({ s }: { s: View }) {
                 )}
                 {showFront && (
                   <div id="front">
-                    <Content items={q.front} base={0} s={s} />
+                    <Content
+                      items={q.front}
+                      base={0}
+                      s={s}
+                      cue={
+                        effects
+                          ? readingCue(s, signalRemaining(s, now))
+                          : undefined
+                      }
+                    />
                   </div>
                 )}
                 {showBack && (
@@ -517,6 +553,7 @@ export function Television({ s }: { s: View }) {
                   }
                 >
                   {signal}
+                  <SignalBar remaining={signalRemaining(s, now)} />
                 </div>
               )}
             </>
@@ -555,7 +592,7 @@ export function Television({ s }: { s: View }) {
                   </em>
                 )}
                 <span title={v.name}>
-                  №{v.seat}{" "}
+                  {play && v.passed && "Пас · "}№{v.seat}{" "}
                   {s.players.length > 6 ? shortName(v.name, 7) : v.name}
                 </span>
               </span>

@@ -7,7 +7,7 @@ export const lan = Object.values(os.networkInterfaces())
   .map((a) => a!.address);
 export type Command =
   | ["join" | "add", string]
-  | ["choose" | "buzz" | "pass" | "remove", number]
+  | ["choose" | "buzz" | "decline" | "pass" | "remove", number]
   | ["score" | "assign", { i: number; value: number }]
   | ["wager", { i?: number; value: number }]
   | ["write", { i?: number; value: string }]
@@ -82,7 +82,7 @@ export function update(
     }
     return update(r, r.host, "pick", { i: x, links: {} });
   }
-  if (a === "buzz") {
+  if (a === "buzz" || a === "decline") {
     const i = host ? x : me,
       now = Date.now();
     check(
@@ -95,6 +95,13 @@ export function update(
         !player(i).miss,
     );
     const v = player(i);
+    check(!v.passed);
+    if (a === "decline") {
+      check(!r.q?.kind && now >= r.readyAt);
+      v.passed = true;
+      if (p.every((v) => v.miss || v.passed)) reveal();
+      return;
+    }
     check((v.lock ?? 0) <= now, "Фальстарт. Дождитесь разблокировки");
     if (now < r.readyAt) {
       v.lock = r.readyAt + r.rules.lockSeconds * 1000;
@@ -223,6 +230,7 @@ export function update(
       );
       for (const v of p) {
         v.miss = false;
+        delete v.passed;
         v.lock = 0;
         delete v.bet;
         delete v.reply;
@@ -304,7 +312,7 @@ export function update(
         v.miss = true;
         if (r.rules.penalty && !r.q?.noRisk) v.score -= r.cost;
       }
-      if (x || r.q?.kind || p.every((v) => v.miss)) reveal();
+      if (x || r.q?.kind || p.every((v) => v.miss || v.passed)) reveal();
       else resumeBuzzers();
       break;
     }
@@ -335,6 +343,7 @@ export function update(
       );
       for (const v of p) {
         v.miss = false;
+        delete v.passed;
         v.lock = 0;
       }
       if (collective)
@@ -376,6 +385,7 @@ export function update(
           score: 0,
           lock: 0,
           miss: false,
+          passed: false,
           bet: null,
           result: null,
           reply: null,
@@ -426,6 +436,7 @@ export function state(r: Room, k: string): View {
     chooser: r.chooser,
     pending: r.pending,
     readyAt: r.readyAt,
+    readingDuration: r.readingDuration,
     questionId: r.questionId,
     rev: r.rev,
     host,
@@ -498,6 +509,7 @@ export function state(r: Room, k: string): View {
           local,
           score,
           miss,
+          passed,
           lock,
           bet,
           reply,
@@ -515,6 +527,7 @@ export function state(r: Room, k: string): View {
         local,
         score,
         miss,
+        passed,
         lock,
         result,
         me: k === token,
