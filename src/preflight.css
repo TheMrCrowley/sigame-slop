@@ -11,7 +11,7 @@
   color: var(--bg);
   background: var(--tone);
 }
-.desk .prep .settings:has([data-a="advancedRules"][aria-expanded="false"]) {
+.desk .prep .settings:has([data-a="advancedRules"]) {
   align-content: start;
   gap: clamp(10px, 2.1vh, 18px);
 }

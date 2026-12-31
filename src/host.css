@@ -516,20 +516,9 @@ main:has(.desk) {
   height: auto;
 }
 
-.mediaOptions summary,
 .feedback {
   color: var(--tone);
   font-weight: 600;
-}
-.mediaOptions > label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-}
-.mediaOptions input[type="range"] {
-  width: 45%;
-  padding: 0;
 }
 .feedback {
   width: 100%;

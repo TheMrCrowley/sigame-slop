@@ -141,31 +141,11 @@ main:has(.desk) {
   box-shadow: 0 6px 0 var(--surface);
   padding: 10px;
 }
-.desk .prep .timers {
-  gap: 8px 14px;
-}
-.desk .prep .toggles {
-  gap: 7px 12px;
-}
 .desk .prep .preview {
   max-height: 21vh;
 }
-.desk .prep .timers input {
-  padding: 5px 9px;
-}
 .desk .prep .settings > small {
   font-size: 12px;
-}
-.desk .prep .mediaOptions {
-  margin-top: 1px;
-}
-.desk .prep .mediaOptions summary {
-  cursor: pointer;
-}
-.desk .prep .mediaOptions[open] {
-  background: var(--card);
-  border-radius: 12px;
-  padding: 12px;
 }
 .desk .prep .launch {
   margin-top: auto;
@@ -412,18 +392,11 @@ main:has(.desk) {
   .desk .prep .settings input[type="file"] {
     padding: 6px;
   }
-  .desk .prep .toggles label,
-  .desk .prep .timers label {
-    font-size: 13px;
-  }
   .desk .prep .presets button {
     padding: 6px 4px;
   }
   .desk .prep .settings .launch {
     padding: 8px;
-  }
-  .desk .prep .timers input {
-    padding: 4px 7px;
   }
 }
 @media (max-width: 1130px) {

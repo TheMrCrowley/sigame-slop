@@ -56,7 +56,9 @@ async function scan(page) {
   await tv.waitForSelector(".roster div");
   await click(h, "demo");
   await h.click("[data-a=advancedRules]");
+  await h.click("#ruleTab1");
   await h.fill("#delay", "0");
+  await click(h, "doneRules");
   if (process.env.CAPTURE)
     await h.screenshot({ path: "host.png", fullPage: true });
   await click(h, "start");

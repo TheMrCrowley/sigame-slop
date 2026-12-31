@@ -56,7 +56,9 @@ const server = require("child_process").spawn(
     await p.waitForSelector("body.tv");
     await click(h, "demo");
     await h.click("[data-a=advancedRules]");
+    await h.click("#ruleTab1");
     await h.fill("#delay", "0");
+    await h.click("[data-a=doneRules]");
     await click(h, "start");
     await click(p, "choose");
     await p.waitForSelector(".handset .pad.ready");

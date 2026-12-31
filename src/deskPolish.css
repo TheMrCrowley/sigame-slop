@@ -232,17 +232,6 @@
 .desk .roomReadiness span:last-child {
   color: var(--tone);
 }
-.desk .extraRules {
-  justify-self: start;
-  border: none;
-  padding: 0;
-  font-weight: 600;
-  color: var(--tone);
-  background: none;
-}
-.desk .extraRules svg {
-  margin-right: 4px;
-}
 .desk dialog.deskDrawer,
 body dialog.sessionTools {
   margin: 0 0 0 auto;

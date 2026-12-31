@@ -39,8 +39,10 @@ const server = require("child_process").spawn(
     }
     await click(h, "demo");
     await h.click("[data-a=advancedRules]");
+    await h.click("#ruleTab1");
     await h.fill("#delay", "2");
     await h.fill("#time", "5");
+    await h.click("[data-a=doneRules]");
     await click(h, "start");
     await click(p, "choose");
     await click(p, "buzz");
