@@ -185,6 +185,9 @@ function resumeMedia(r: Room, wrong = false) {
     m.playing = true;
   }
 }
+function responseSeconds(r: Room) {
+  return r.q?.kind && r.q.seconds ? r.q.seconds : r.rules.respond;
+}
 function setTimer(r: Room, seconds = 0) {
   r.duration = seconds * 1000;
   r.deadline = seconds ? Date.now() + r.duration : 0;
@@ -289,7 +292,7 @@ function timer(r: Room, extend = false) {
         : r.stage === "answer"
           ? r.rules.display
           : r.stage === "play"
-            ? r.rules.respond
+            ? responseSeconds(r)
             : r.rules.stake,
     );
 }
@@ -506,7 +509,7 @@ export function command(
     r.readyAt = 0;
     v.miss = false;
     v.lock = 0;
-    setTimer(r, r.rules.respond);
+    setTimer(r, responseSeconds(r));
     if (r.rules.pauseBuzz !== false) stopMedia(r);
     label = "Назначен · " + v.name;
   } else if (a === "repeat") {
@@ -531,7 +534,7 @@ export function command(
     openQuestion(r);
     if (r.q.kind && !r.q.collective) {
       r.until = 0;
-      setTimer(r, r.rules.respond);
+      setTimer(r, responseSeconds(r));
     }
     label = "Повтор вопроса";
   } else if (a === "reopen") {
@@ -633,7 +636,7 @@ export function command(
         if (v.stats && reaction >= 0 && !p.some((u) => u.miss))
           v.stats.fastest = Math.min(v.stats.fastest ?? Infinity, reaction);
         v.buzzOrder = 1 + Math.max(0, ...p.map((u) => u.buzzOrder || 0));
-        setTimer(r, r.rules.respond);
+        setTimer(r, responseSeconds(r));
         if (r.rules.pauseBuzz !== false) stopMedia(r);
       }
     }
@@ -688,7 +691,7 @@ export function command(
         openQuestion(r);
         if (r.q.noRisk) {
           r.until = 0;
-          setTimer(r, r.rules.respond);
+          setTimer(r, responseSeconds(r));
         }
       } else setTimer(r, r.rules.stake);
     }
@@ -696,7 +699,7 @@ export function command(
       openQuestion(r);
       if (a === "assign") {
         r.until = 0;
-        setTimer(r, r.rules.respond);
+        setTimer(r, responseSeconds(r));
       }
     }
     if (r.stage === "play" && (a === "resume" || a === "judge")) {

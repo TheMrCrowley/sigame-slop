@@ -31,6 +31,26 @@ function setup(options: Partial<Rules> = {}) {
   });
   return { r, host, a, b };
 }
+test.each(["Без риска", "Секрет", "Ставка"])("Таймер ответа · %s", (kind) => {
+  for (const seconds of [17, undefined]) {
+    const { r, host, a } = setup({ respond: 5 });
+    const noRisk = kind === "Без риска";
+    Object.assign(r.rounds[0].items[0], { kind, noRisk, seconds });
+    command(r, a, "choose", 0);
+    if (!noRisk) command(r, host, "assign", { i: 1, value: 100 });
+    const duration = seconds ? 17000 : 5000;
+    expect(r.deadline).toBe(Date.now() + duration);
+    for (const action of ["repeat", "restart"] as const) {
+      vi.advanceTimersByTime(2000);
+      command(r, host, action, null);
+      expect(r.duration).toBe(duration);
+      expect(r.deadline).toBe(Date.now() + duration);
+      expect(r.turn).toBe(noRisk ? 0 : 1);
+    }
+    command(r, host, "extend", null);
+    expect(r.deadline).toBe(Date.now() + duration + 5000);
+  }
+});
 test("Пауза замораживает нажатия и переносит сроки", () => {
   const { r, host, a } = setup({ delay: 3 });
   command(r, a, "choose", 0);
