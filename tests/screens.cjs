@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict"),
   decode = require("jsqr"),
@@ -68,6 +69,37 @@ async function scan(page) {
   await tv.waitForSelector(".introCard", { state: "detached", timeout: 1800 });
   assert(await tv.evaluate(() => document.fullscreenElement !== null));
   assert.equal(await tv.locator("#qr").count(), 0);
+
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await h.emulateMedia({ reducedMotion });
+    await tv.emulateMedia({ reducedMotion });
+    await tv.evaluate(() => document.body.classList.toggle("tv"));
+    await click(h, "advance");
+    await h.waitForSelector(".actionDialog[open]");
+    assert(
+      await tv.evaluate(
+        () => document.fullscreenElement === document.documentElement,
+      ),
+    );
+    for (const page of [h, tv])
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollHeight <= innerHeight + 1,
+        ),
+      );
+    await h.keyboard.press("Escape");
+    await h.waitForSelector(".actionDialog", { state: "detached" });
+    await h.waitForSelector(".board");
+    await h.click("#theme");
+  }
+  await h.click(".identity");
+  await click(h, "score");
+  await h.fill(".actionDialog input", "50");
+  await h.keyboard.press("Enter");
+  await h.locator(".identity").getByText("50", { exact: true }).waitFor();
+  assert(await tv.evaluate(() => !!document.fullscreenElement));
+  await click(h, "undo");
+  await h.locator(".identity").getByText("0", { exact: true }).waitFor();
   await tv.mouse.move(110, 120);
   await tv.click("#fullscreen");
   await tv.waitForSelector("header");
@@ -90,12 +122,22 @@ async function scan(page) {
   await click(h, "next");
   await h.waitForSelector(".board");
   assert.equal(await h.locator(".identity b").innerText(), "100");
-  h.on("dialog", (d) => d.accept());
+
+  await tv.bringToFront();
+  await tv.click("#fullscreen");
+  await tv.waitForFunction(() => !!document.fullscreenElement);
   await click(h, "advance");
+  await h.click(".actionDialog button[type=submit]");
   await h.getByText("Открытия").waitFor();
+  assert(await tv.evaluate(() => !!document.fullscreenElement));
+  await tv.mouse.move(120, 110);
+  await tv.click("#fullscreen");
+  await tv.waitForSelector("header");
   await click(h, "advance");
+  await acceptIfAsked(h);
   await h.waitForSelector(".endBoard");
   await click(h, "reset");
+  await acceptIfAsked(h);
   await h.setInputFiles("#file", "tests/media.siq");
   await h.getByText("Клипы").waitFor();
   await click(h, "start");
@@ -110,6 +152,7 @@ async function scan(page) {
   });
   assert(await tv.evaluate(() => document.querySelector("audio").paused));
   await click(h, "reset");
+  await acceptIfAsked(h);
   await h.waitForSelector("#local");
   await tv.setViewportSize({ width: 1280, height: 720 });
   await tv.waitForSelector("header");

@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const { chromium } = require("playwright"),
   assert = require("node:assert");
 const server = require("child_process").spawn(
@@ -69,10 +70,11 @@ const server = require("child_process").spawn(
     await h.waitForSelector("#signal");
     await h.waitForSelector("[data-a=next]", { timeout: 10000 });
     console.log("timeout OK");
-    h.on("dialog", (d) => d.accept());
+
     await h.waitForTimeout(300);
     await click(h, "next");
     await click(h, "advance");
+    await acceptIfAsked(h);
     await h.getByText("Открытия").waitFor();
     await click(h, "pick");
     await h.locator(".stakes button").first().click();
@@ -85,6 +87,7 @@ const server = require("child_process").spawn(
     await h.waitForTimeout(300);
     await click(h, "begin");
     await click(h, "reveal");
+    await acceptIfAsked(h);
     await click(h, "right");
     await h.waitForTimeout(300);
     await click(h, "right");
@@ -141,6 +144,7 @@ const server = require("child_process").spawn(
     await h.click(".saveScores");
     assert.match((await download).suggestedFilename(), /\.csv$/);
     await click(h, "reset");
+    await acceptIfAsked(h);
     await h.setInputFiles("#file", "tests/legacy.siq");
     await h.getByText("Legacy").waitFor();
     await click(h, "start");

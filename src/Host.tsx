@@ -1,3 +1,4 @@
+import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -265,18 +266,19 @@ function Decisions({ s, now, locate }: Props & { locate: () => void }) {
                   ? "Чтение вопроса"
                   : "Ждём нажатия"}
           </strong>
-          <button
+          <AskButton
             data-a="reveal"
-            onClick={() => {
-              if (
-                (!s.waiting && now >= s.until) ||
-                confirm("Открыть ответ на всех экранах?")
-              )
-                void act("reveal");
+            question={
+              !s.waiting && now >= s.until
+                ? undefined
+                : "Открыть ответ на всех экранах?"
+            }
+            onAccept={() => {
+              void act("reveal");
             }}
           >
             Открыть ответ <SkipForward />
-          </button>
+          </AskButton>
         </>
       ) : s.stage === "answer" ? (
         <>
@@ -637,20 +639,18 @@ export function Host({ s }: { s: View }) {
                 </span>
               </button>
               <SettingsButton s={s} />
-              <button
+              <AskButton
                 data-a="reset"
                 title="Остановить игру и вернуться в комнату"
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Вернуться в лобби? Счёт и прогресс игры сбросятся. Игроки и код комнаты сохранятся.",
-                    )
-                  )
-                    void act("reset");
+                question={
+                  "Вернуться в лобби? Счёт и прогресс игры сбросятся. Игроки и код комнаты сохранятся."
+                }
+                onAccept={() => {
+                  void act("reset");
                 }}
               >
                 В лобби
-              </button>
+              </AskButton>
               <button
                 data-a="pause"
                 className="hot"

@@ -1,3 +1,4 @@
+import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
 import { useEffect, useState } from "react";
 import { Standings, Pad, Outcome } from "./Audience";
@@ -117,7 +118,7 @@ export function Board({ s }: Props) {
                   const q = s.board![i],
                     action = s.host ? "pick" : "choose";
                   return (
-                    <button
+                    <AskButton
                       key={i}
                       aria-label={
                         q.theme + " · " + q.price + (q.used ? " · сыграно" : "")
@@ -128,15 +129,14 @@ export function Board({ s }: Props) {
                       aria-disabled={!mine && !s.host}
                       tabIndex={mine || s.host ? 0 : -1}
                       data-a={!q.used && (mine || s.host) ? action : undefined}
-                      onClick={() => {
-                        if (q.used && s.host) {
-                          if (
-                            confirm(
-                              "Повторить вопрос? Предыдущие очки сохранятся.",
-                            )
-                          )
-                            void act("reopen", i);
-                        } else if (mine || s.host) void act(action, i);
+                      question={
+                        q.used && s.host
+                          ? "Повторить вопрос? Предыдущие очки сохранятся."
+                          : undefined
+                      }
+                      onAccept={() => {
+                        if (q.used && s.host) void act("reopen", i);
+                        else if (mine || s.host) void act(action, i);
                       }}
                     >
                       {q.used
@@ -146,7 +146,7 @@ export function Board({ s }: Props) {
                         : q.final
                           ? "Финал"
                           : q.price}
-                    </button>
+                    </AskButton>
                   );
                 })}
               </div>
@@ -155,18 +155,19 @@ export function Board({ s }: Props) {
         </div>
       )}
       {s.host && (
-        <button
+        <AskButton
           data-a="advance"
-          onClick={() => {
-            if (
-              !s.board?.some((q) => !q.used) ||
-              confirm("Пропустить оставшиеся вопросы?")
-            )
-              void act("advance");
+          question={
+            s.board?.some((q) => !q.used)
+              ? "Пропустить оставшиеся вопросы?"
+              : undefined
+          }
+          onAccept={() => {
+            void act("advance");
           }}
         >
           Завершить раунд →
-        </button>
+        </AskButton>
       )}
     </>
   );
@@ -867,15 +868,16 @@ function Scores({ s, now }: Props & { now: number }) {
                 ? "Ставка принята"
                 : ""
             : s.host && (
-                <button
+                <AskButton
                   data-a="score"
-                  onClick={() => {
-                    const n = prompt("Новый счёт", String(v.score));
-                    if (n !== null) void act("score", { i, value: Number(n) });
+                  question={"Новый счёт"}
+                  initial={String(v.score)}
+                  onAccept={(n) => {
+                    void act("score", { i, value: Number(n) });
                   }}
                 >
                   ±
-                </button>
+                </AskButton>
               )}
         </div>
       ))}

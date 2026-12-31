@@ -1,3 +1,4 @@
+import { AskButton } from "./AskButton";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Save, X, Trash2, Undo2 } from "lucide-react";
@@ -121,34 +122,32 @@ export function SessionTools({ s }: { s: View }) {
                 </small>
                 <small>{new Date(v.at).toLocaleString("ru-RU")}</small>
               </div>
-              <button
+              <AskButton
                 data-a="loadGame"
                 disabled={busy}
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Загрузить «" +
-                        v.name +
-                        "»? Текущий прогресс и история отмены будут заменены. Отсутствующих игроков заменят локальные участники.",
-                    )
-                  )
-                    void execute("loadGame", v.id);
+                question={
+                  "Загрузить «" +
+                  v.name +
+                  "»? Текущий прогресс и история отмены будут заменены. Отсутствующих игроков заменят локальные участники."
+                }
+                onAccept={() => {
+                  void execute("loadGame", v.id);
                 }}
               >
                 Загрузить
-              </button>
-              <button
+              </AskButton>
+              <AskButton
                 data-a="deleteGame"
                 title="Удалить сохранение"
                 aria-label={"Удалить " + v.name}
                 disabled={busy}
-                onClick={() => {
-                  if (confirm("Навсегда удалить сохранение «" + v.name + "»?"))
-                    void execute("deleteGame", v.id);
+                question={"Навсегда удалить сохранение «" + v.name + "»?"}
+                onAccept={() => {
+                  void execute("deleteGame", v.id);
                 }}
               >
                 <Trash2 />
-              </button>
+              </AskButton>
             </div>
           ))}
           {!!s.undoLabels?.length && (

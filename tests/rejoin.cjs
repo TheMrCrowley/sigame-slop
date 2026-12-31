@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
 const { spawn } = require("node:child_process"),
@@ -134,6 +135,7 @@ async function resume(ctx) {
       }),
   );
   await act(h, "reveal");
+  await acceptIfAsked(h);
   await h.waitForSelector("[data-a=next]");
   await act(h, "next");
   await h.waitForSelector(".board");
@@ -142,10 +144,12 @@ async function resume(ctx) {
   await act(h, "undo");
   await h.waitForSelector("[data-a=reveal]");
   await act(h, "reset");
+  await acceptIfAsked(h);
   await h.waitForSelector("#local");
   await act(h, "more");
   await act(h, "sessions");
   await act(h, "loadGame");
+  await acceptIfAsked(h);
   await h.waitForSelector(".pauseBanner");
   await act(h, "pause");
   await p.waitForSelector("[data-a=choose]");
@@ -154,6 +158,7 @@ async function resume(ctx) {
   await act(h, "more");
   await act(h, "sessions");
   await act(h, "deleteGame");
+  await acceptIfAsked(h);
   await h.waitForSelector(".savedGame", { state: "detached" });
   console.log(
     "Manual save/restore, two-step undo, reopened host and player tabs, room, source archive, media and guest access OK",

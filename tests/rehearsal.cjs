@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
@@ -70,7 +71,7 @@ async function rehearse(browser, blue) {
     p = await page(375, 720),
     other = await page(320, 640),
     viewer = await page(375, 720);
-  h.on("dialog", (dialog) => dialog.accept());
+
   const click = (name) => action(h, name).first().click();
   await h.goto("http://localhost:" + port);
   await click("create");
@@ -92,6 +93,7 @@ async function rehearse(browser, blue) {
   await h.waitForSelector(".preview");
   await click("start");
   await click("advance");
+  await acceptIfAsked(h);
   for (const [price, mustPass, theme] of [
     [200, true, "Геометрия"],
     [300, false, "Время"],
@@ -143,6 +145,7 @@ async function rehearse(browser, blue) {
       );
     }
     await click("reveal");
+    await acceptIfAsked(h);
     for (const tab of [p, other, viewer]) {
       await tab.locator(".sealedBet").nth(1).waitFor();
       for (const [i, owner] of [p, other].entries()) {
@@ -171,6 +174,7 @@ async function rehearse(browser, blue) {
     await click("next");
   }
   await click("advance");
+  await acceptIfAsked(h);
   await h.getByRole("button", { name: "Точка · 100" }).click();
   await p.fill("#entry0", "50");
   await action(p, "wager").click();
@@ -180,6 +184,7 @@ async function rehearse(browser, blue) {
   await click("begin");
   await p.waitForSelector(".pinTarget");
   await click("reveal");
+  await acceptIfAsked(h);
   await checkPoint(tv, 0.75, 0.25);
   await Promise.all([h, p, other, tv, viewer].map((tab) => tab.close()));
 }

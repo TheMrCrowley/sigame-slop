@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
@@ -20,7 +21,7 @@ let b, h;
   b = await chromium.launch({ channel: "chrome" });
   h = await b.newPage({ viewport: { width: 1366, height: 768 } });
   h.setDefaultTimeout(7500);
-  h.on("dialog", (d) => d.accept());
+
   const errors = [];
   h.on("pageerror", (e) => errors.push(e.message));
   const click = (a) =>
@@ -87,6 +88,7 @@ let b, h;
   await click("start");
   await h.waitForSelector(".board");
   await click("reset");
+  await acceptIfAsked(h);
   await h.waitForSelector("#local");
   await click("library");
   await h.waitForSelector(".libDialog [role=status]", { state: "hidden" });

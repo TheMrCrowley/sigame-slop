@@ -1,3 +1,4 @@
+import { AskButton } from "./AskButton";
 import { shortName } from "./shortName";
 import { useState, useRef } from "react";
 import {
@@ -807,16 +808,17 @@ export function Players({ s, now }: { s: View; now: number }) {
                   </button>
                 )}
                 {!lobby && !s.final && (
-                  <button
+                  <AskButton
                     data-a="score"
-                    onClick={() => {
-                      const n = prompt("Новый счёт", String(v.score));
-                      if (n !== null)
-                        void act("score", { i, value: Number(n) });
+                    question={"Новый счёт"}
+                    initial={String(v.score)}
+                    onAccept={(n) => {
+                      select(null);
+                      void act("score", { i, value: Number(n) });
                     }}
                   >
                     Счёт ±
-                  </button>
+                  </AskButton>
                 )}
                 {s.stage === "play" &&
                   !s.final &&
@@ -826,35 +828,39 @@ export function Players({ s, now }: { s: View; now: number }) {
                       Назначить отвечающим
                     </button>
                   )}
-                <button
-                  onClick={() => {
-                    const name = prompt("Новое имя", v.name);
+                <AskButton
+                  question={"Новое имя"}
+                  initial={v.name}
+                  onAccept={(name) => {
+                    select(null);
                     if (name) void act("rename", { i, name });
                   }}
                 >
                   Переименовать
-                </button>
+                </AskButton>
                 {!s.final && !v.local && (
-                  <button
-                    onClick={() => {
-                      if (confirm("Перевести в наблюдатели?"))
-                        void act("demote", i);
+                  <AskButton
+                    question={"Перевести в наблюдатели?"}
+                    onAccept={() => {
+                      select(null);
+                      void act("demote", i);
                     }}
                   >
                     В наблюдатели
-                  </button>
+                  </AskButton>
                 )}
                 {!s.final && (
-                  <button
+                  <AskButton
                     className="bad"
                     data-a="remove"
-                    onClick={() => {
-                      if (confirm("Исключить " + v.name + "?"))
-                        void act("kick", i);
+                    question={"Исключить " + v.name + "?"}
+                    onAccept={() => {
+                      select(null);
+                      void act("kick", i);
                     }}
                   >
                     Исключить
-                  </button>
+                  </AskButton>
                 )}
               </div>
             )}

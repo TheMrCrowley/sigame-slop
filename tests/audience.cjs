@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const { chromium } = require("playwright"),
   assert = require("node:assert");
 const server = require("child_process").spawn(
@@ -98,11 +99,13 @@ const server = require("child_process").spawn(
     await w.click("#fullscreen");
     await w.waitForSelector("nav");
     await w.locator("nav").getByText("Игра", { exact: true }).click();
-    h.on("dialog", (d) => d.accept());
+
     await click(h, "next");
     await click(h, "advance");
+    await acceptIfAsked(h);
     await h.getByText("Открытия").waitFor();
     await click(h, "advance");
+    await acceptIfAsked(h);
     for (const page of [p, w]) {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.waitForSelector(".finishRow:nth-child(7)");

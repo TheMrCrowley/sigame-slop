@@ -1,3 +1,4 @@
+const { acceptIfAsked } = require("./dialogs.cjs");
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process"),
   { once } = require("node:events");
@@ -109,8 +110,9 @@ let h, b;
   await click("yes");
   await click("next");
   await h.waitForSelector(".spent");
-  h.on("dialog", (d) => d.accept());
+
   await h.click(".spent");
+  await acceptIfAsked(h);
   await h.waitForSelector("[data-a=release]");
   await click("release");
   await h.waitForSelector("[data-a=buzz]:enabled");
@@ -118,10 +120,13 @@ let h, b;
   await click("yes");
   await click("next");
   await click("advance");
+  await acceptIfAsked(h);
   await h.getByText("Открытия").waitFor();
   await click("advance");
+  await acceptIfAsked(h);
   await h.waitForSelector(".endBoard");
   await click("reset");
+  await acceptIfAsked(h);
   await h.setInputFiles("#file", "tests/media.siq");
   await h.getByText("Клипы").first().waitFor();
   await h.click("[data-a=advancedRules]");
