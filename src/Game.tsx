@@ -597,6 +597,9 @@ export function Final({ s, now }: FinalProps) {
             (s.question?.collective || !s.rules?.revealTogether) ? (
             <div className="sealedBet" key={i}>
               {v.name} · Ожидает оценки
+              {s.question?.collective && v.me && v.reply && (
+                <strong className="ownReply">Ваш ответ · {v.reply}</strong>
+              )}
             </div>
           ) : (
             <div className="row finalVerdict" key={i + "-" + v.result}>

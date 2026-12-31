@@ -40,6 +40,29 @@ test.each(["point", "all"] as const)(
   },
 );
 test.each(["point", "all"] as const)(
+  "До оценки %s виден только автору и ведущему",
+  (collective) => {
+    const r = play({ kind: "Для всех", collective });
+    const [a, b] = r.players;
+    const [first, second] =
+      collective === "point" ? ["51%, 50%", "49%, 50%"] : ["56", "42"];
+    command(r, a.token, "write", { value: first });
+    command(r, b.token, "write", { value: second });
+    command(r, r.host, "reveal", null);
+    const replies = (key: string) => state(r, key).players.map((v) => v.reply);
+    expect(replies(a.token)).toEqual([first, undefined]);
+    expect(replies(b.token)).toEqual([undefined, second]);
+    expect(replies(r.host)).toEqual([first, second]);
+    expect(replies("guest")).toEqual([undefined, undefined]);
+    command(r, r.host, "mark", { i: 0, ok: true });
+    expect(replies("guest")).toEqual([first, undefined]);
+    expect(replies(b.token)).toEqual([first, second]);
+    command(r, r.host, "undo", null);
+    expect(replies("guest")).toEqual([undefined, undefined]);
+    expect(replies(a.token)).toEqual([first, undefined]);
+  },
+);
+test.each(["point", "all"] as const)(
   "В финале %s применяется ставка",
   (collective) => {
     const r = room(),

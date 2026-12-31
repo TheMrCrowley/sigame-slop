@@ -130,6 +130,11 @@
   color: var(--subtle);
   font-size: 0.9em;
 }
+.ownReply {
+  display: block;
+  color: var(--tone);
+  overflow-wrap: anywhere;
+}
 .broadcast .sealedBet,
 .broadcast .finalVerdict {
   padding: 0.32em 1em;

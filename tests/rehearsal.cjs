@@ -119,16 +119,57 @@ async function rehearse(browser, blue) {
     await click(mustPass ? "no" : "yes");
     await click("next");
   }
-  await h.getByRole("button", { name: "Для всех · 300" }).click();
-  await p.waitForSelector(".pinTarget img");
-  await tv.waitForSelector(".stillImage img");
-  assert.equal(await tv.locator(".pointPin").count(), 0);
-  await click("reveal");
-  await checkPoint(tv, 0.5, 0.5);
-  await click("right");
-  await action(h, "right").nth(1).waitFor({ state: "detached" });
-  await click("wrong");
-  await click("next");
+  for (const price of [100, 300]) {
+    await h.getByRole("button", { name: "Для всех · " + price }).click();
+    const point = price === 300;
+    if (point) {
+      await tv.waitForSelector(".stillImage img");
+      assert.equal(await tv.locator(".pointPin").count(), 0);
+    }
+    const replies = point
+      ? ["51.00%, 50.00%", "49.00%, 50.00%"]
+      : ["Пятьдесят шесть", "Сорок два"];
+    for (const [i, tab] of [p, other].entries()) {
+      if (point)
+        await tab
+          .locator(".pinTarget")
+          .press(i === 0 ? "ArrowRight" : "ArrowLeft");
+      else await tab.fill("#entry" + i, replies[i]);
+      await action(tab, "write").click();
+      await h.waitForFunction(
+        ([index, value]) =>
+          document.querySelector("#entry" + index)?.value === value,
+        [i, replies[i]],
+      );
+    }
+    await click("reveal");
+    for (const tab of [p, other, viewer]) {
+      await tab.locator(".sealedBet").nth(1).waitFor();
+      for (const [i, owner] of [p, other].entries()) {
+        const row = await tab.locator(".sealedBet").nth(i).innerText();
+        assert(row.includes("Ожидает оценки"));
+        assert.equal(row.includes(replies[i]), tab === owner);
+        assert(
+          (await h.locator(".finalVerdict").nth(i).innerText()).includes(
+            replies[i],
+          ),
+        );
+      }
+    }
+    if (point) await checkPoint(tv, 0.5, 0.5);
+    await click("right");
+    await viewer
+      .locator(".finalVerdict")
+      .filter({ hasText: replies[0] })
+      .waitFor();
+    assert(!(await viewer.innerText("body")).includes(replies[1]));
+    await click("wrong");
+    await viewer
+      .locator(".finalVerdict")
+      .filter({ hasText: replies[1] })
+      .waitFor();
+    await click("next");
+  }
   await click("advance");
   await h.getByRole("button", { name: "Точка · 100" }).click();
   await p.fill("#entry0", "50");
@@ -148,7 +189,9 @@ async function rehearse(browser, blue) {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     for (const blue of [false, true]) await rehearse(browser, blue);
-    console.log("Rehearsal: secret assignment, point alignment OK");
+    console.log(
+      "Rehearsal: secret assignment, private replies, point alignment OK",
+    );
   } finally {
     await browser.close();
   }
